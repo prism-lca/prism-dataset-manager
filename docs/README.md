@@ -14,6 +14,7 @@ directory separator. The year is recorded in the document.
 | [Multi-user import](plans/plan_09-16_multi-user-import.md) | Ownership, isolation, and atomic imports |
 | [Lossless import UI](plans/plan_09-16_lossless-import-ui.md) | Original preservation, safe editing, and remaining mapping work |
 | [Database implementation stages](plans/plan_10-10_database-implementation-stages.md) | Completed database relationship rollout |
+| [Team baselines (WIP)](plans/plan_12-04_team-baselines.md) | Teams, shared baselines, owner approval, version history, and next stages |
 
 ## Database
 
