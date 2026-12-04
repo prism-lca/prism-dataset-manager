@@ -1,4 +1,5 @@
 import { DatasetSourceData } from '@/components/ilcd/dataset-source-data'
+import { DatasetTeamPanel } from "@/components/teams/dataset-team-panel"
 import { useParams } from "react-router-dom"
 import { getDatasetTypeInfo } from "@/lib/datasets"
 import { ModelDetail } from "@/pages/ModelDetail"
@@ -16,18 +17,18 @@ export function DatasetDetail() {
   if (!typeInfo) return null
   switch (typeInfo.type) {
     case "model":
-      return <><ModelDetail /><DatasetSourceData /></>
+      return <><ModelDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "process":
-      return <><ProcessDetail /><DatasetSourceData /></>
+      return <><ProcessDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "flow":
-      return <><FlowDetail /><DatasetSourceData /></>
+      return <><FlowDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "flow_property":
-      return <><FlowPropertyDetail /><DatasetSourceData /></>
+      return <><FlowPropertyDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "unit_group":
-      return <><UnitGroupDetail /><DatasetSourceData /></>
+      return <><UnitGroupDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "source":
-      return <><SourceDetail /><DatasetSourceData /></>
+      return <><SourceDetail /><DatasetTeamPanel /><DatasetSourceData /></>
     case "contact":
-      return <><ContactDetail /><DatasetSourceData /></>
+      return <><ContactDetail /><DatasetTeamPanel /><DatasetSourceData /></>
   }
 }

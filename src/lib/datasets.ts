@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { submitDatasetEdit } from "@/lib/teams"
 
 function requireSupabase() {
   if (!supabase) {
@@ -25,7 +26,9 @@ export interface Dataset {
   description: string | null
   payload: Record<string, unknown>
   created_by: string | null
-  visibility: "public" | "private"
+  visibility: "public" | "private" | "team"
+  team_id: string | null
+  team_version: number | null
   import_batch_id: string | null
   created_at: string
   updated_at: string
@@ -35,9 +38,9 @@ export interface Dataset {
 }
 
 export type DatasetSummary = Pick<Dataset,
-  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "created_at">
+  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "team_id" | "created_at">
 
-const SUMMARY_COLUMNS = "id,type,name,description,created_by,visibility,created_at"
+const SUMMARY_COLUMNS = "id,type,name,description,created_by,visibility,team_id,created_at"
 
 export async function listDatasetSummaries(
   type: DatasetType, page = 0, pageSize = 50, lookahead = false,
@@ -150,6 +153,19 @@ export async function updateDataset(id: string, input: NewDataset, expectedUpdat
   if (error?.code === "PGRST116") throw new Error("This dataset changed or is no longer editable. Reload it before saving again.")
   if (error) throw error
   return data as Dataset
+}
+
+/**
+ * Saves an edit from a dataset form. Private datasets are updated directly;
+ * team baseline datasets cannot be overwritten, so the edit becomes a change
+ * request that the team owner must approve.
+ */
+export async function saveDatasetEdit(id: string, input: NewDataset, existing?: Dataset | null): Promise<Dataset> {
+  if (existing?.visibility === "team" && existing.team_id && existing.team_version) {
+    await submitDatasetEdit(existing, input)
+    return existing
+  }
+  return updateDataset(id, input, existing?.updated_at)
 }
 
 export async function deleteDataset(id: string): Promise<void> {

@@ -271,3 +271,14 @@
 - User said "字还是很挤" (still cramped) after that. Root cause this time was the shared `Card` component's `--card-spacing` token (only 16px padding) plus tight `pt-4`/`gap-4` spacing under every tab and within `LangTextField`. Bumped `Card` padding to 24px (affects all Card usages app-wide, including List/SignIn), tab-content spacing to `pt-6`/`gap-6` across all 14 pages, and enlarged the "English"/"简体中文" caption text from `text-xs` to `text-sm`.
 - User pointed out the Flows list table (screenshot) required horizontal scrolling to reach the Actions column, because `TableCell`'s default `whitespace-nowrap` let a long Description force the table wider than the viewport. Fixed in `DatasetList.tsx` (shared by all 7 list pages): Description truncates with an ellipsis + hover tooltip (`max-w-0 w-full truncate`), Name/Actions stay `whitespace-nowrap` so they never get pushed off-screen — confirmed via a headless-Chromium check that the table container's `scrollWidth` now equals `clientWidth` (no overflow).
 - All of the above verified in-browser this session via a Playwright driver script (mocking Supabase REST responses and a fake `sb-<ref>-auth-token` localStorage session, since this sandbox has no outbound network access to the live Supabase project) — `tsc`/`eslint` clean throughout, zero console errors on each screenshot. Not yet pushed; committing next at the user's request.
+
+## 2026-12-04 — Team baselines and version history (branch `faith-dec-4`)
+
+Added teams modelled on TianGong LCA / openLCA collaboration: a shared baseline
+per team, owner-approved change requests, and an immutable numbered version
+history with restore. Migration `202612040001_team_baselines.sql`; acceptance
+test `supabase/tests/team_baselines.sql` (proposal → approval → stale-edit
+refusal → restore, plus access and reference rules). All earlier database
+suites still pass with the migration applied. UI: `/teams`, `/teams/:id`, and a
+baseline/version panel on team dataset pages. Not yet applied to the live
+Supabase project.

@@ -1,4 +1,5 @@
 import { Navigate, useParams } from "react-router-dom"
+import { TeamProposalNotice } from "@/components/teams/dataset-team-panel"
 import { getDatasetTypeInfo } from "@/lib/datasets"
 import { ModelForm } from "@/pages/ModelForm"
 import { ProcessForm } from "@/pages/ProcessForm"
@@ -15,18 +16,18 @@ export function DatasetForm() {
   if (!typeInfo) return <Navigate to="/open-data/process" replace />
   switch (typeInfo.type) {
     case "model":
-      return <ModelForm />
+      return <><TeamProposalNotice /><ModelForm /></>
     case "process":
-      return <ProcessForm />
+      return <><TeamProposalNotice /><ProcessForm /></>
     case "flow":
-      return <FlowForm />
+      return <><TeamProposalNotice /><FlowForm /></>
     case "flow_property":
-      return <FlowPropertyForm />
+      return <><TeamProposalNotice /><FlowPropertyForm /></>
     case "unit_group":
-      return <UnitGroupForm />
+      return <><TeamProposalNotice /><UnitGroupForm /></>
     case "source":
-      return <SourceForm />
+      return <><TeamProposalNotice /><SourceForm /></>
     case "contact":
-      return <ContactForm />
+      return <><TeamProposalNotice /><ContactForm /></>
   }
 }

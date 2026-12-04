@@ -43,6 +43,8 @@ function toPreviewDataset(row: ImportedRow): Dataset {
     created_by: null,
     visibility: "private",
     import_batch_id: null,
+    team_id: null,
+    team_version: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     schema_version: 1,

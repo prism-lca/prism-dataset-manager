@@ -115,7 +115,7 @@ export function DatasetList() {
                   {d.description}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {d.visibility === "public" ? "Open Data" : "My Data"}
+                  {d.visibility === "public" ? "Open Data" : d.visibility === "team" ? "Team" : "My Data"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   <div className="flex items-center gap-1">
@@ -145,7 +145,19 @@ export function DatasetList() {
                         </a>
                       </Button>
                     )}
-                    {session?.user.id === d.created_by && (
+                    {d.visibility === "team" && session && (
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Propose an edit to ${d.name}`}
+                      >
+                        <Link to={`/open-data/${typeInfo.type}/${d.id}/edit`}>
+                          <Pencil className="size-4" />
+                        </Link>
+                      </Button>
+                    )}
+                    {d.visibility === "private" && session?.user.id === d.created_by && (
                       <>
                         <Button
                           asChild

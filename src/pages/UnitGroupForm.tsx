@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LangTextField } from "@/components/ilcd/lang-text-field"
-import { createDataset, getDataset, updateDataset, type Dataset } from "@/lib/datasets"
+import { createDataset, getDataset, saveDatasetEdit, type Dataset } from "@/lib/datasets"
 import { supabase } from "@/lib/supabase"
 import { useSessionStore } from "@/state/session"
 import {
@@ -136,7 +136,7 @@ export function UnitGroupForm() {
 
     try {
       const input = prepareInput({ type: "unit_group" as const, name, description, payload: ds as unknown as Record<string, unknown> })
-      const dataset = id ? await updateDataset(id, input, existing?.updated_at) : await createDataset(input)
+      const dataset = id ? await saveDatasetEdit(id, input, existing) : await createDataset(input)
       navigate(`/open-data/unit_group/${dataset.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save.")

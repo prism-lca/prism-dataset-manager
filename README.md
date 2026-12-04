@@ -47,6 +47,21 @@ python3 scripts/export_seed.py
 
 The exporter reads the public dataset fields using the Supabase URL and anon key from `.env`. Review and commit the resulting `supabase/seed.sql`.
 
+### Teams, shared baselines and version history
+
+Apply `supabase/migrations/202612040001_team_baselines.sql` once (it is
+transactional and additive). After it is applied, do **not** re-run
+`supabase/seed.sql` against that project: the seed recreates the dataset read
+policy without team access.
+
+Under **Teams** in the sidebar, any signed-in user can create a team and becomes
+its owner. The owner adds members by email; each member needs to have signed in
+once first. Members propose their own private datasets for the shared baseline
+and propose edits to baseline datasets. Saving a baseline dataset's edit form
+submits a proposal instead of overwriting the dataset. The owner approves or
+rejects each proposal. Every approved version is kept on the dataset's page,
+and the owner can restore an earlier one, which is added as a new version.
+
 ### Original file preservation
 
 Apply migrations in filename order. Existing deployed projects additionally need

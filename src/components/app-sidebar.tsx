@@ -10,6 +10,7 @@ import {
   Ruler,
   Upload,
   User,
+  Users,
   Workflow,
 } from "lucide-react"
 import {
@@ -86,6 +87,19 @@ export function AppSidebar() {
           <SidebarGroupLabel>Tools</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Teams"
+                  isActive={location.pathname.startsWith("/teams")}
+                  className={ACTIVE_CLASS}
+                >
+                  <Link to="/teams">
+                    <Users className="size-4" />
+                    <span>Teams</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild

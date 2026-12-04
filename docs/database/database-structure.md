@@ -2,7 +2,7 @@
 
 PRISM Dataset Manager uses one shared dataset table and supporting tables for
 relationships, import history, original files, and source tracking. This summary
-reflects the repository migrations through October 11, 2026.
+reflects the repository migrations through December 4, 2026.
 
 ## Table Structure
 
@@ -14,6 +14,10 @@ reflects the repository migrations through October 11, 2026.
 | `import_artifacts` | Records original upload metadata and storage location | `id`, `created_by`, `source_format`, `source_filename`, `media_type`, `byte_size`, `sha256`, `storage_bucket`, `storage_path`, `entry_inventory`, `created_at` |
 | `dataset_source_records` | Links a dataset to its original artifact and source mapping information | `id`, `dataset_id`, `artifact_id`, `source_kind`, `locators`, `mapping_report`, `created_at` |
 | `import_cleanup_claims` | Coordinates cleanup of unconfirmed uploads | `storage_path`, `claimed_at` |
+| `teams` | A group that shares one dataset baseline | `id`, `name`, `description`, `owner_id`, `created_at` |
+| `team_members` | Who belongs to each team (exactly one `owner`) | `team_id`, `user_id`, `role`, `added_at` |
+| `dataset_change_requests` | Proposals to add a dataset to a baseline or edit one | `id`, `team_id`, `dataset_id`, `kind`, `base_version`, `name`, `description`, `payload`, `message`, `status`, `submitted_by`, `reviewed_by`, `reviewed_at`, `review_note`, `resulting_version`, `created_at` |
+| `dataset_versions` | Immutable copy of every approved baseline state | `id`, `dataset_id`, `team_id`, `version`, `name`, `description`, `payload`, `change_request_id`, `restored_from_version`, `submitted_by`, `approved_by`, `note`, `created_at` |
 
 Each dataset occupies one row in `datasets`. The `type` field identifies a
 Model, Process, Flow, Flow Property, Unit Group, Source, or Contact. Its domain
@@ -102,6 +106,30 @@ An upload can reach Storage before the user confirms an import.
 confirmation cannot lose its original file. Scheduled cleanup removes only
 unconfirmed uploads older than 24 hours.
 
+### 8. Team baselines give contributors a dependable starting point
+
+A team's baseline is the set of datasets with `visibility = 'team'` and that
+team's `team_id`. Members can read them, and nobody can update or delete them
+directly, not even their creator. Every change, whether adding a dataset or
+editing one, starts as a row in `dataset_change_requests`. Only the team owner
+can approve it, through `review_dataset_change`.
+
+Each approval increments `datasets.team_version` and writes the accepted name,
+description and payload to `dataset_versions`. Those rows cannot be changed,
+and a dataset with history cannot be deleted. That makes any overwrite
+recoverable: `restore_dataset_version` copies an older version forward as a new
+version, so the history only ever grows.
+
+An edit proposal records the `base_version` it started from. If the baseline
+has moved on by the time the owner reviews it, approval is refused (SQLSTATE
+`40001`) instead of silently discarding the change that was approved in between.
+The contributor resubmits against the current version.
+
+References follow the same boundary. Baseline datasets may reference public data
+or the same team's baseline, but not anyone's private data. A member's private
+work may reference their team's baseline, and while it does, that member cannot
+be removed from the team.
+
 ## Schema Sources
 
 - [Base dataset schema](../../supabase/seed.sql)
@@ -109,4 +137,5 @@ unconfirmed uploads older than 24 hours.
 - [Dataset constraints and relationships](../../supabase/migrations/202610100001_dataset_references.sql)
 - [Original artifacts and source records](../../supabase/migrations/202610110001_lossless_import.sql)
 - [Scheduled original-file cleanup](../../supabase/migrations/202610110002_import_original_cleanup.sql)
+- [Team baselines and version history](../../supabase/migrations/202612040001_team_baselines.sql)
 - [Preservation roadmap and remaining acceptance](../plans/plan_09-16_lossless-import-ui.md)
