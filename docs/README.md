@@ -14,6 +14,11 @@ directory separator. The year is recorded in the document.
 | [Multi-user import](plans/plan_09-16_multi-user-import.md) | Ownership, isolation, and atomic imports |
 | [Lossless import UI](plans/plan_09-16_lossless-import-ui.md) | Original preservation, safe editing, and remaining mapping work |
 | [Database implementation stages](plans/plan_10-10_database-implementation-stages.md) | Completed database relationship rollout |
+| [Process and Flow fields](plans/plan_12-04_process-flow-fields.md) | TianGong-parity fields for Processes and Flows |
+
+## Features
+
+- [Process and Flow fields](features/process-flow-fields.md): what changed, with screenshots
 
 ## Database
 
@@ -30,6 +35,7 @@ directory separator. The year is recorded in the document.
 | Folder | Contents |
 | --- | --- |
 | `docs/plans/` | Project and feature plans |
+| `docs/features/` | Delivered features with screenshots |
 | `docs/database/` | Database structure and design explanations |
 | `docs/history/` | Implementation and release history |
 | `docs/guides/` | Development setup guides |

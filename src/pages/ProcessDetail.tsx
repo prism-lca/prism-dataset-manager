@@ -125,7 +125,7 @@ function ExchangeTable({
                 <TableCell>{ex.meanAmount ?? ""}</TableCell>
                 <TableCell>{ex.resultingAmount ?? ""}</TableCell>
                 <TableCell>{resolved?.referenceUnit ?? "-"}</TableCell>
-                <TableCell>Not interpreted</TableCell>
+                <TableCell>{ex.dataDerivationTypeStatus || "-"}</TableCell>
                 <TableCell>
                   {isReference ? (
                     <CircleCheck className="size-4 text-primary" />
@@ -207,6 +207,7 @@ export function ProcessDetail() {
                 label="Mix and location types"
                 value={info.dataSetInformation.name.mixAndLocationTypes}
               />
+              <LangRow label="Synonyms" value={info.dataSetInformation.synonyms} />
               <div>
                 <p className="text-sm font-medium">Classification</p>
                 <p className="text-muted-foreground text-sm">
@@ -225,12 +226,34 @@ export function ProcessDetail() {
                   </p>
                 </div>
                 <div>
+                  <p className="text-sm font-medium">Data set valid until</p>
+                  <p className="text-muted-foreground text-sm">
+                    {info.time.dataSetValidUntil ?? "-"}
+                  </p>
+                </div>
+                <div>
                   <p className="text-sm font-medium">Location</p>
                   <p className="text-muted-foreground text-sm">
                     {info.geography.location || "-"}
                   </p>
                 </div>
               </div>
+              <LangRow
+                label="Time representativeness description"
+                value={info.time.timeRepresentativenessDescription}
+              />
+              <LangRow
+                label="Geographical representativeness description"
+                value={info.geography.descriptionOfRestrictions}
+              />
+              <LangRow
+                label="Technology description including background system"
+                value={info.technology.technologyDescriptionAndIncludedProcesses}
+              />
+              <LangRow
+                label="Technical purpose of product or process"
+                value={info.technology.technologicalApplicability}
+              />
             </TabsContent>
 
             <TabsContent value="model" className="flex flex-col gap-6 pt-6">
@@ -238,9 +261,27 @@ export function ProcessDetail() {
                 <p className="text-sm font-medium">Type of dataset</p>
                 <p className="text-muted-foreground text-sm">{model.typeOfDataSet || "-"}</p>
               </div>
+              <div className="flex flex-wrap gap-8">
+                <div>
+                  <p className="text-sm font-medium">LCI method principle</p>
+                  <p className="text-muted-foreground text-sm">{model.LCIMethodPrinciple || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">LCI method approaches</p>
+                  <p className="text-muted-foreground text-sm">{model.LCIMethodApproaches || "-"}</p>
+                </div>
+              </div>
               <LangRow
                 label="Data cut-off and completeness principles"
                 value={model.dataCutOffAndCompletenessPrinciples}
+              />
+              <LangRow
+                label="Data selection and combination principles"
+                value={model.dataSelectionAndCombinationPrinciples}
+              />
+              <LangRow
+                label="Data treatment and extrapolations principles"
+                value={model.dataTreatmentAndExtrapolationsPrinciples}
               />
               <div>
                 <p className="text-sm font-medium">Reference to data source</p>
@@ -252,6 +293,7 @@ export function ProcessDetail() {
                 label="Annual supply or production volume"
                 value={model.annualSupplyOrProductionVolume}
               />
+              <LangRow label="Use advice for data set" value={model.useAdviceForDataSet} />
             </TabsContent>
 
             <TabsContent value="admin" className="flex flex-col gap-6 pt-6">

@@ -81,6 +81,7 @@ export function FlowDetail() {
                 label="Mix and location types"
                 value={info.dataSetInformation.name.mixAndLocationTypes}
               />
+              <LangRow label="Synonyms" value={info.dataSetInformation.synonyms} />
               {info.dataSetInformation.classification.length > 0 && (
                 <div>
                   <p className="text-sm font-medium">Classification</p>
@@ -96,6 +97,12 @@ export function FlowDetail() {
                     <p className="text-muted-foreground text-sm">{info.dataSetInformation.casNumber}</p>
                   </div>
                 )}
+                {info.dataSetInformation.ecNumber && (
+                  <div>
+                    <p className="text-sm font-medium">EC number</p>
+                    <p className="text-muted-foreground text-sm">{info.dataSetInformation.ecNumber}</p>
+                  </div>
+                )}
                 {info.dataSetInformation.sumFormula && (
                   <div>
                     <p className="text-sm font-medium">Sum formula</p>
@@ -104,6 +111,16 @@ export function FlowDetail() {
                 )}
               </div>
               <LangRow label="General comment" value={info.dataSetInformation.generalComment} />
+              {info.geography.locationOfSupply && (
+                <div>
+                  <p className="text-sm font-medium">Location of supply</p>
+                  <p className="text-muted-foreground text-sm">{info.geography.locationOfSupply}</p>
+                </div>
+              )}
+              <LangRow
+                label="Technical purpose of product or waste"
+                value={info.technology.technologicalApplicability}
+              />
             </TabsContent>
 
             <TabsContent value="model" className="flex flex-col gap-6 pt-6">

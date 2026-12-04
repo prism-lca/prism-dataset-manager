@@ -21,6 +21,9 @@ import { supabase } from "@/lib/supabase"
 import { useSessionStore } from "@/state/session"
 import {
   DATASET_TYPES_OF_DATA_SET,
+  DATA_DERIVATION_TYPE_STATUSES,
+  LCI_METHOD_APPROACHES,
+  LCI_METHOD_PRINCIPLES,
   LICENSE_TYPES,
   emptyRef,
   getLangText,
@@ -29,6 +32,35 @@ import {
   type ProcessDataSet,
   type ProcessExchange,
 } from "@/lib/ilcd"
+
+/** A Select over a fixed ILCD enumeration; keeps unknown imported values selectable. */
+function EnumSelect({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: readonly string[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  const choices = value && !options.includes(value) ? [value, ...options] : options
+  return (
+    <Select value={value || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-full" aria-label={label}>
+        <SelectValue placeholder="Select..." />
+      </SelectTrigger>
+      <SelectContent>
+        {choices.map((t) => (
+          <SelectItem key={t} value={t}>
+            {t}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 function nextInternalId(exchanges: ProcessExchange[]): number {
   return exchanges.reduce((max, e) => Math.max(max, e.dataSetInternalID), 0) + 1
@@ -91,6 +123,7 @@ export function ProcessForm() {
           exchangeDirection: "Input",
           meanAmount: null,
           resultingAmount: null,
+          dataDerivationTypeStatus: "",
           generalComment: [],
         },
       ],
@@ -223,6 +256,13 @@ export function ProcessForm() {
                     })
                   }
                 />
+                <LangTextField
+                  label="Synonyms"
+                  value={info.dataSetInformation.synonyms}
+                  onChange={(v) =>
+                    updateInfo({ dataSetInformation: { ...info.dataSetInformation, synonyms: v } })
+                  }
+                />
                 <div className="flex flex-col gap-2">
                   <Label>Classification</Label>
                   <Input
@@ -262,6 +302,7 @@ export function ProcessForm() {
                       onChange={(e) =>
                         updateInfo({
                           time: {
+                            ...info.time,
                             referenceYear: e.target.value ? Number(e.target.value) : null,
                           },
                         })
@@ -269,15 +310,67 @@ export function ProcessForm() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col gap-2">
-                    <Label htmlFor="location">Location</Label>
+                    <Label htmlFor="dataSetValidUntil">Data set valid until</Label>
                     <Input
-                      id="location"
-                      placeholder="CN, RER, GLO..."
-                      value={info.geography.location}
-                      onChange={(e) => updateInfo({ geography: { location: e.target.value } })}
+                      id="dataSetValidUntil"
+                      type="number"
+                      value={info.time.dataSetValidUntil ?? ""}
+                      onChange={(e) =>
+                        updateInfo({
+                          time: {
+                            ...info.time,
+                            dataSetValidUntil: e.target.value ? Number(e.target.value) : null,
+                          },
+                        })
+                      }
                     />
                   </div>
                 </div>
+                <LangTextField
+                  label="Time representativeness description"
+                  multiline
+                  value={info.time.timeRepresentativenessDescription}
+                  onChange={(v) =>
+                    updateInfo({ time: { ...info.time, timeRepresentativenessDescription: v } })
+                  }
+                />
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="location">Location</Label>
+                  <Input
+                    id="location"
+                    placeholder="CN, RER, GLO..."
+                    value={info.geography.location}
+                    onChange={(e) =>
+                      updateInfo({ geography: { ...info.geography, location: e.target.value } })
+                    }
+                  />
+                </div>
+                <LangTextField
+                  label="Geographical representativeness description"
+                  multiline
+                  value={info.geography.descriptionOfRestrictions}
+                  onChange={(v) =>
+                    updateInfo({ geography: { ...info.geography, descriptionOfRestrictions: v } })
+                  }
+                />
+                <LangTextField
+                  label="Technology description including background system"
+                  multiline
+                  value={info.technology.technologyDescriptionAndIncludedProcesses}
+                  onChange={(v) =>
+                    updateInfo({
+                      technology: { ...info.technology, technologyDescriptionAndIncludedProcesses: v },
+                    })
+                  }
+                />
+                <LangTextField
+                  label="Technical purpose of product or process"
+                  multiline
+                  value={info.technology.technologicalApplicability}
+                  onChange={(v) =>
+                    updateInfo({ technology: { ...info.technology, technologicalApplicability: v } })
+                  }
+                />
               </TabsContent>
 
               <TabsContent value="model" className="flex flex-col gap-6 pt-6">
@@ -299,12 +392,44 @@ export function ProcessForm() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="flex flex-col gap-4 sm:flex-row">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label>LCI method principle</Label>
+                    <EnumSelect
+                      label="LCI method principle"
+                      options={LCI_METHOD_PRINCIPLES}
+                      value={model.LCIMethodPrinciple}
+                      onChange={(v) => updateModel({ LCIMethodPrinciple: v })}
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Label>LCI method approaches</Label>
+                    <EnumSelect
+                      label="LCI method approaches"
+                      options={LCI_METHOD_APPROACHES}
+                      value={model.LCIMethodApproaches}
+                      onChange={(v) => updateModel({ LCIMethodApproaches: v })}
+                    />
+                  </div>
+                </div>
                 <LangTextField
                   label="Data cut-off and completeness principles"
                   required
                   multiline
                   value={model.dataCutOffAndCompletenessPrinciples}
                   onChange={(v) => updateModel({ dataCutOffAndCompletenessPrinciples: v })}
+                />
+                <LangTextField
+                  label="Data selection and combination principles"
+                  multiline
+                  value={model.dataSelectionAndCombinationPrinciples}
+                  onChange={(v) => updateModel({ dataSelectionAndCombinationPrinciples: v })}
+                />
+                <LangTextField
+                  label="Data treatment and extrapolations principles"
+                  multiline
+                  value={model.dataTreatmentAndExtrapolationsPrinciples}
+                  onChange={(v) => updateModel({ dataTreatmentAndExtrapolationsPrinciples: v })}
                 />
                 <DatasetRefField
                   label="Reference to data source"
@@ -317,6 +442,12 @@ export function ProcessForm() {
                   required
                   value={model.annualSupplyOrProductionVolume}
                   onChange={(v) => updateModel({ annualSupplyOrProductionVolume: v })}
+                />
+                <LangTextField
+                  label="Use advice for data set"
+                  multiline
+                  value={model.useAdviceForDataSet}
+                  onChange={(v) => updateModel({ useAdviceForDataSet: v })}
                 />
               </TabsContent>
 
@@ -469,6 +600,16 @@ export function ProcessForm() {
                           }
                           className="sm:w-32"
                         />
+                        <div className="flex-1 sm:max-w-56">
+                          <EnumSelect
+                            label="Data derivation type / status"
+                            options={DATA_DERIVATION_TYPE_STATUSES}
+                            value={ex.dataDerivationTypeStatus}
+                            onChange={(v) =>
+                              updateExchange(ex.dataSetInternalID, { dataDerivationTypeStatus: v })
+                            }
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="ghost"

@@ -64,8 +64,55 @@ export interface ProcessExchange {
   exchangeDirection: ExchangeDirection
   meanAmount: number | null
   resultingAmount: number | null
+  /** ILCD `dataDerivationTypeStatus`: how the exchange amount was obtained. */
+  dataDerivationTypeStatus: string
   generalComment: LangText[]
 }
+
+/** ILCD enumeration for an exchange's `dataDerivationTypeStatus`. */
+export const DATA_DERIVATION_TYPE_STATUSES = [
+  "Measured",
+  "Calculated",
+  "Estimated",
+  "Unknown derivation",
+  "Missing important",
+  "Missing unimportant",
+] as const
+
+/** ILCD enumeration for `LCIMethodAndAllocation/LCIMethodPrinciple`. */
+export const LCI_METHOD_PRINCIPLES = [
+  "Attributional",
+  "Consequential",
+  "Consequential with attributional components",
+  "Not applicable",
+  "Other",
+] as const
+
+/** ILCD enumeration for `LCIMethodAndAllocation/LCIMethodApproaches`. */
+export const LCI_METHOD_APPROACHES = [
+  "Allocation - market value",
+  "Allocation - gross calorific value",
+  "Allocation - net calorific value",
+  "Allocation - exergetic content",
+  "Allocation - element content",
+  "Allocation - mass",
+  "Allocation - volume",
+  "Allocation - ability to bear",
+  "Allocation - marginal causality",
+  "Allocation - physical causality",
+  "Allocation - 100% to main function",
+  "Allocation - other explicit assignment",
+  "Allocation - equal distribution",
+  "Substitution - BAT",
+  "Substitution - average, market price correction",
+  "Substitution - average, technical properties correction",
+  "Substitution - recycling potential",
+  "Substitution - average, no correction",
+  "Substitution - specific",
+  "Consequential effects - other",
+  "Not applicable",
+  "Other",
+] as const
 
 export const DATASET_TYPES_OF_DATA_SET = [
   "LCI result",
@@ -92,6 +139,7 @@ export interface ProcessDataSet {
         mixAndLocationTypes: LangText[]
       }
       classification: string[]
+      synonyms: LangText[]
       generalComment: LangText[]
     }
     quantitativeReference: {
@@ -99,16 +147,28 @@ export interface ProcessDataSet {
     }
     time: {
       referenceYear: number | null
+      dataSetValidUntil: number | null
+      timeRepresentativenessDescription: LangText[]
     }
     geography: {
       location: string
+      descriptionOfRestrictions: LangText[]
+    }
+    technology: {
+      technologyDescriptionAndIncludedProcesses: LangText[]
+      technologicalApplicability: LangText[]
     }
   }
   modellingAndValidation: {
     typeOfDataSet: string
+    LCIMethodPrinciple: string
+    LCIMethodApproaches: string
     dataCutOffAndCompletenessPrinciples: LangText[]
+    dataSelectionAndCombinationPrinciples: LangText[]
+    dataTreatmentAndExtrapolationsPrinciples: LangText[]
     referenceToDataSource: DatasetRef
     annualSupplyOrProductionVolume: LangText[]
+    useAdviceForDataSet: LangText[]
     complianceDeclarations: ComplianceDeclaration[]
   }
   administrativeInformation: {
@@ -131,17 +191,27 @@ export function emptyProcessDataSet(): ProcessDataSet {
       dataSetInformation: {
         name: { baseName: [], treatmentStandardsRoutes: [], mixAndLocationTypes: [] },
         classification: [],
+        synonyms: [],
         generalComment: [],
       },
       quantitativeReference: { referenceToReferenceFlow: null },
-      time: { referenceYear: null },
-      geography: { location: "" },
+      time: { referenceYear: null, dataSetValidUntil: null, timeRepresentativenessDescription: [] },
+      geography: { location: "", descriptionOfRestrictions: [] },
+      technology: {
+        technologyDescriptionAndIncludedProcesses: [],
+        technologicalApplicability: [],
+      },
     },
     modellingAndValidation: {
       typeOfDataSet: "",
+      LCIMethodPrinciple: "",
+      LCIMethodApproaches: "",
       dataCutOffAndCompletenessPrinciples: [],
+      dataSelectionAndCombinationPrinciples: [],
+      dataTreatmentAndExtrapolationsPrinciples: [],
       referenceToDataSource: emptyRef("source"),
       annualSupplyOrProductionVolume: [],
+      useAdviceForDataSet: [],
       complianceDeclarations: [],
     },
     administrativeInformation: {
@@ -174,23 +244,45 @@ export function toProcessDataSet(payload: unknown): ProcessDataSet {
             p.processInformation?.dataSetInformation?.name?.mixAndLocationTypes ?? [],
         },
         classification: p.processInformation?.dataSetInformation?.classification ?? [],
+        synonyms: p.processInformation?.dataSetInformation?.synonyms ?? [],
         generalComment: p.processInformation?.dataSetInformation?.generalComment ?? [],
       },
       quantitativeReference: {
         referenceToReferenceFlow:
           p.processInformation?.quantitativeReference?.referenceToReferenceFlow ?? null,
       },
-      time: { referenceYear: p.processInformation?.time?.referenceYear ?? null },
-      geography: { location: p.processInformation?.geography?.location ?? "" },
+      time: {
+        referenceYear: p.processInformation?.time?.referenceYear ?? null,
+        dataSetValidUntil: p.processInformation?.time?.dataSetValidUntil ?? null,
+        timeRepresentativenessDescription:
+          p.processInformation?.time?.timeRepresentativenessDescription ?? [],
+      },
+      geography: {
+        location: p.processInformation?.geography?.location ?? "",
+        descriptionOfRestrictions: p.processInformation?.geography?.descriptionOfRestrictions ?? [],
+      },
+      technology: {
+        technologyDescriptionAndIncludedProcesses:
+          p.processInformation?.technology?.technologyDescriptionAndIncludedProcesses ?? [],
+        technologicalApplicability:
+          p.processInformation?.technology?.technologicalApplicability ?? [],
+      },
     },
     modellingAndValidation: {
       typeOfDataSet: p.modellingAndValidation?.typeOfDataSet ?? "",
+      LCIMethodPrinciple: p.modellingAndValidation?.LCIMethodPrinciple ?? "",
+      LCIMethodApproaches: p.modellingAndValidation?.LCIMethodApproaches ?? "",
       dataCutOffAndCompletenessPrinciples:
         p.modellingAndValidation?.dataCutOffAndCompletenessPrinciples ?? [],
+      dataSelectionAndCombinationPrinciples:
+        p.modellingAndValidation?.dataSelectionAndCombinationPrinciples ?? [],
+      dataTreatmentAndExtrapolationsPrinciples:
+        p.modellingAndValidation?.dataTreatmentAndExtrapolationsPrinciples ?? [],
       referenceToDataSource:
         p.modellingAndValidation?.referenceToDataSource ?? empty.modellingAndValidation.referenceToDataSource,
       annualSupplyOrProductionVolume:
         p.modellingAndValidation?.annualSupplyOrProductionVolume ?? [],
+      useAdviceForDataSet: p.modellingAndValidation?.useAdviceForDataSet ?? [],
       complianceDeclarations: p.modellingAndValidation?.complianceDeclarations ?? [],
     },
     administrativeInformation: {
@@ -229,6 +321,7 @@ function normalizeExchanges(value: unknown): ProcessExchange[] {
       exchangeDirection: e.exchangeDirection === "Output" ? "Output" : "Input",
       meanAmount: e.meanAmount ?? null,
       resultingAmount: e.resultingAmount ?? null,
+      dataDerivationTypeStatus: e.dataDerivationTypeStatus ?? "",
       generalComment: e.generalComment ?? [],
     }
   })
@@ -588,12 +681,20 @@ export interface FlowDataSet {
         mixAndLocationTypes: LangText[]
       }
       classification: string[]
+      synonyms: LangText[]
       casNumber: string
+      ecNumber: string
       sumFormula: string
       generalComment: LangText[]
     }
     quantitativeReference: {
       referenceToReferenceFlowProperty: number | null
+    }
+    geography: {
+      locationOfSupply: string
+    }
+    technology: {
+      technologicalApplicability: LangText[]
     }
   }
   modellingAndValidation: {
@@ -610,11 +711,15 @@ export function emptyFlowDataSet(): FlowDataSet {
       dataSetInformation: {
         name: { baseName: [], treatmentStandardsRoutes: [], mixAndLocationTypes: [] },
         classification: [],
+        synonyms: [],
         casNumber: "",
+        ecNumber: "",
         sumFormula: "",
         generalComment: [],
       },
       quantitativeReference: { referenceToReferenceFlowProperty: null },
+      geography: { locationOfSupply: "" },
+      technology: { technologicalApplicability: [] },
     },
     modellingAndValidation: { typeOfDataSet: "", complianceDeclarations: [] },
     administrativeInformation: emptySharedAdmin(),
@@ -634,13 +739,19 @@ export function toFlowDataSet(payload: unknown): FlowDataSet {
           mixAndLocationTypes: di?.name?.mixAndLocationTypes ?? [],
         },
         classification: di?.classification ?? [],
+        synonyms: di?.synonyms ?? [],
         casNumber: di?.casNumber ?? "",
+        ecNumber: di?.ecNumber ?? "",
         sumFormula: di?.sumFormula ?? "",
         generalComment: di?.generalComment ?? [],
       },
       quantitativeReference: {
         referenceToReferenceFlowProperty:
           p.flowInformation?.quantitativeReference?.referenceToReferenceFlowProperty ?? null,
+      },
+      geography: { locationOfSupply: p.flowInformation?.geography?.locationOfSupply ?? "" },
+      technology: {
+        technologicalApplicability: p.flowInformation?.technology?.technologicalApplicability ?? [],
       },
     },
     modellingAndValidation: {

@@ -216,6 +216,13 @@ export function FlowForm() {
                     })
                   }
                 />
+                <LangTextField
+                  label="Synonyms"
+                  value={info.dataSetInformation.synonyms}
+                  onChange={(v) =>
+                    updateInfo({ dataSetInformation: { ...info.dataSetInformation, synonyms: v } })
+                  }
+                />
                 <div className="flex flex-col gap-2">
                   <Label>Classification</Label>
                   <Input
@@ -246,6 +253,19 @@ export function FlowForm() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col gap-2">
+                    <Label htmlFor="ecNumber">EC number</Label>
+                    <Input
+                      id="ecNumber"
+                      placeholder="204-696-9"
+                      value={info.dataSetInformation.ecNumber}
+                      onChange={(e) =>
+                        updateInfo({
+                          dataSetInformation: { ...info.dataSetInformation, ecNumber: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
                     <Label htmlFor="sumFormula">Sum formula</Label>
                     <Input
                       id="sumFormula"
@@ -268,6 +288,21 @@ export function FlowForm() {
                       dataSetInformation: { ...info.dataSetInformation, generalComment: v },
                     })
                   }
+                />
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="locationOfSupply">Location of supply</Label>
+                  <Input
+                    id="locationOfSupply"
+                    placeholder="CN, RER, GLO..."
+                    value={info.geography.locationOfSupply}
+                    onChange={(e) => updateInfo({ geography: { locationOfSupply: e.target.value } })}
+                  />
+                </div>
+                <LangTextField
+                  label="Technical purpose of product or waste"
+                  multiline
+                  value={info.technology.technologicalApplicability}
+                  onChange={(v) => updateInfo({ technology: { technologicalApplicability: v } })}
                 />
               </TabsContent>
 
