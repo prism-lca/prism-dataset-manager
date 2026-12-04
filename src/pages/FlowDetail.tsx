@@ -1,8 +1,8 @@
 import { StoredAdminFields } from '@/components/ilcd/stored-admin-fields'
 import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { CircleCheck, CircleX, Info } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { CircleCheck, CircleX } from "lucide-react"
+import { HeaderWithHelp } from "@/components/ilcd/header-with-help"
 import {
   Table,
   TableBody,
@@ -35,18 +35,6 @@ function referenceUnitFor(
   const refUnitId = unitGroup.unitGroupInformation.quantitativeReference.referenceToReferenceUnit
   const unit = unitGroup.units.find((u) => u.dataSetInternalID === refUnitId)
   return unit ? `${unitGroupDataset.name} (${unit.name})` : "-"
-}
-
-function HeaderWithHelp({ label, help }: { label: string; help: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger className="inline-flex cursor-help items-center gap-1">
-        {label}
-        <Info className="size-3.5" aria-hidden />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{help}</TooltipContent>
-    </Tooltip>
-  )
 }
 
 function UsedInProcesses({ flowId, unit }: { flowId: string; unit: string }) {

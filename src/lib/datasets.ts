@@ -1,4 +1,18 @@
 import { supabase } from "@/lib/supabase"
+import {
+  buildFacets,
+  isSearchableType,
+  keywordFilter,
+  classificationFilter,
+  combineLogic,
+  hasEmptySelection,
+  PAYLOAD_PATHS,
+  type CatalogFacets,
+  type CatalogRow,
+  type DatasetFilters,
+  type DatasetSort,
+  DEFAULT_SORT,
+} from "@/lib/dataset-search"
 
 function requireSupabase() {
   if (!supabase) {
@@ -35,19 +49,74 @@ export interface Dataset {
 }
 
 export type DatasetSummary = Pick<Dataset,
-  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "created_at">
+  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "created_at"> & {
+  /** Extra list-column fields read from the payload (process and flow only). */
+  dataset_type?: string | null
+  location?: string | null
+  reference_year?: string | number | null
+}
 
 const SUMMARY_COLUMNS = "id,type,name,description,created_by,visibility,created_at"
 
+// Small payload fields shown as list columns, without transferring whole payloads.
+function summaryColumns(type: DatasetType): string {
+  if (!isSearchableType(type)) return SUMMARY_COLUMNS
+  const p = PAYLOAD_PATHS[type]
+  return [SUMMARY_COLUMNS, `dataset_type:${p.type}`, `location:${p.location}`,
+    ...(p.year ? [`reference_year:${p.year}`] : [])].join(",")
+}
+
 export async function listDatasetSummaries(
-  type: DatasetType, page = 0, pageSize = 50, lookahead = false,
+  type: DatasetType, page = 0, pageSize = 50, lookahead = false, filters: DatasetFilters = {},
+  sort: DatasetSort = DEFAULT_SORT,
 ): Promise<DatasetSummary[]> {
-  const { data, error } = await requireSupabase().from("datasets")
-    .select(SUMMARY_COLUMNS).eq("type", type)
-    .order("created_at", { ascending: false }).order("id")
+  let query = requireSupabase().from("datasets")
+    .select(summaryColumns(type)).eq("type", type)
+  if (isSearchableType(type)) {
+    if (hasEmptySelection(filters)) return [] // a filter with every box unticked matches nothing
+    const p = PAYLOAD_PATHS[type]
+    if (filters.years && p.year) query = query.in(p.year, filters.years)
+    if (filters.datasetTypes) query = query.in(p.type, filters.datasetTypes)
+    if (filters.locations) query = query.in(p.location, filters.locations)
+    const logic = combineLogic([keywordFilter(filters.keywords),
+      classificationFilter(p.classification, filters.classifications)])
+    if (logic) query = query.or(logic)
+  } else {
+    const logic = keywordFilter(filters.keywords)
+    if (logic) query = query.or(logic)
+  }
+  const yearPath = isSearchableType(type) ? PAYLOAD_PATHS[type].year : undefined
+  if (sort.key === "year" && yearPath) {
+    // Records without a year always go last, whichever direction.
+    query = query.order(yearPath, { ascending: sort.ascending, nullsFirst: false })
+  }
+  const byIndex = sort.key === "index" ? sort.ascending : false
+  const { data, error } = await query
+    .order("created_at", { ascending: byIndex }).order("id", { ascending: byIndex })
     .range(page * pageSize, (page + 1) * pageSize - 1 + Number(lookahead))
   if (error) throw error
-  return data as DatasetSummary[]
+  return data as unknown as DatasetSummary[]
+}
+
+/**
+ * Light scan of every process or flow (no payloads): gives the Index number of
+ * each record and the values offered in the Year / Type / Classification filters.
+ */
+export async function getCatalogFacets(type: DatasetType): Promise<CatalogFacets> {
+  if (!isSearchableType(type)) return buildFacets([])
+  const p = PAYLOAD_PATHS[type]
+  const columns = ["id", "created_at", `dataset_type:${p.type}`, `location:${p.location}`,
+    `classification:${p.classification}`,
+    ...(p.year ? [`reference_year:${p.year}`] : [])].join(",")
+  const rows: CatalogRow[] = []
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await requireSupabase().from("datasets")
+      .select(columns).eq("type", type).order("created_at").order("id")
+      .range(offset, offset + 999)
+    if (error) throw error
+    rows.push(...data as unknown as CatalogRow[])
+    if (data.length < 1000) return buildFacets(rows)
+  }
 }
 
 export async function listDatasetOptions(type: DatasetType): Promise<DatasetSummary[]> {
