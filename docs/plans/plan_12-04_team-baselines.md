@@ -6,6 +6,9 @@ dates, and note decisions.
 
 Status legend: ✅ done · 🚧 in progress · 🔜 not started
 
+The comparison with other LCA tools and the reasoning behind the order below
+are in the [team feature proposal](plan_12-04_team-feature-proposal.md).
+
 ## Why
 
 TianGong LCA and openLCA give teams a shared, trusted set of datasets. PRISM
@@ -55,9 +58,11 @@ Commit `dbcc110` on `faith-dec-4`.
 
 - [ ] **Start a baseline from Open Data.** Let members propose a copy of a
   public dataset, so teams can start from the existing public records.
-- [ ] **Add a dataset with what it references.** Bundle a dataset and the
-  private datasets it depends on into one proposal, instead of adding each one
-  separately first.
+- [ ] **Data check at submission.** Report reference problems when a proposal
+  is submitted, not when the owner tries to approve it.
+- [ ] **Add a dataset with what it references** (later). Bundle a dataset and
+  the private datasets it depends on into one proposal. The data check covers
+  most of this pain first.
 - [ ] **Readable diffs.** Show changes field by field (name, location, units,
   exchanges) instead of top-level sections plus raw JSON.
 - [ ] **Rebase stale proposals.** One click to re-apply an out-of-date proposal
@@ -106,5 +111,6 @@ stored versions.
 - 2026-12-04: Out-of-date proposals are refused rather than force-approved,
   so an approved change can't be silently undone.
 - 2026-12-04: Preview privately before deploying to the live site.
-- 2026-12-04: Recommended next work is Stage 2 (Open Data, bundling) and
-  Stage 3 (releases).
+- 2026-12-04: Proposal recommends building next: Start from Open Data, data
+  check at submission, then tagged releases. Git-style merge and a full
+  reviewer-assignment system are not planned for now.

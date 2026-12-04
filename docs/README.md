@@ -15,6 +15,7 @@ directory separator. The year is recorded in the document.
 | [Lossless import UI](plans/plan_09-16_lossless-import-ui.md) | Original preservation, safe editing, and remaining mapping work |
 | [Database implementation stages](plans/plan_10-10_database-implementation-stages.md) | Completed database relationship rollout |
 | [Team baselines (WIP)](plans/plan_12-04_team-baselines.md) | Teams, shared baselines, owner approval, version history, and next stages |
+| [Team feature proposal](plans/plan_12-04_team-feature-proposal.md) | Comparison of LCA tools' collaboration features and what to build next |
 
 ## Database
 
