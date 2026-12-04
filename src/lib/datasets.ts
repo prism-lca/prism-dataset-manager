@@ -72,6 +72,24 @@ export async function getDatasetDependencies(id: string): Promise<Dataset[]> {
   }
 }
 
+/** Datasets of `type` that reference dataset `id` (reverse of dependencies). */
+export async function getDatasetDependents(id: string, type: DatasetType): Promise<Dataset[]> {
+  const client = requireSupabase()
+  const { data: refs, error } = await client.from("dataset_references")
+    .select("source_dataset_id").eq("target_dataset_id", id)
+  if (error) throw error
+  const sourceIds = [...new Set((refs as { source_dataset_id: string }[])
+    .map((r) => r.source_dataset_id))]
+  const rows: Dataset[] = []
+  for (let i = 0; i < sourceIds.length; i += 200) {
+    const { data, error: e } = await client.from("datasets").select("*")
+      .eq("type", type).in("id", sourceIds.slice(i, i + 200)).order("name")
+    if (e) throw e
+    rows.push(...data as Dataset[])
+  }
+  return rows
+}
+
 export interface DatasetTypeInfo {
   type: DatasetType
   label: string

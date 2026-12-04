@@ -1,6 +1,8 @@
 import { StoredAdminFields } from '@/components/ilcd/stored-admin-fields'
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { CircleCheck, CircleX } from "lucide-react"
+import { CircleCheck, CircleX, Info } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Table,
   TableBody,
@@ -11,9 +13,9 @@ import {
 } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { type Dataset } from "@/lib/datasets"
+import { getDatasetDependents, type Dataset } from "@/lib/datasets"
 import { useDatasetGraph } from "@/hooks/use-dataset-graph"
-import { toFlowDataSet, toFlowPropertyDataSet, toUnitGroupDataSet } from "@/lib/ilcd"
+import { toFlowDataSet, toFlowPropertyDataSet, toProcessDataSet, toUnitGroupDataSet } from "@/lib/ilcd"
 import { LangRow } from "@/components/ilcd/lang-row"
 
 function referenceUnitFor(
@@ -35,6 +37,114 @@ function referenceUnitFor(
   return unit ? `${unitGroupDataset.name} (${unit.name})` : "-"
 }
 
+function HeaderWithHelp({ label, help }: { label: string; help: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger className="inline-flex cursor-help items-center gap-1">
+        {label}
+        <Info className="size-3.5" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64">{help}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function UsedInProcesses({ flowId, unit }: { flowId: string; unit: string }) {
+  const [state, setState] = useState<{ id: string; processes?: Dataset[]; error?: string }>()
+
+  useEffect(() => {
+    let cancelled = false
+    getDatasetDependents(flowId, "process")
+      .then((processes) => { if (!cancelled) setState({ id: flowId, processes }) })
+      .catch((e: unknown) => {
+        if (!cancelled) setState({ id: flowId,
+          error: e instanceof Error ? e.message : "Couldn't load processes." })
+      })
+    return () => { cancelled = true }
+  }, [flowId])
+
+  const current = state?.id === flowId ? state : undefined
+  if (current?.error) return <p className="text-destructive text-sm" role="alert">{current.error}</p>
+  if (!current?.processes) return <p className="text-muted-foreground text-sm">Loading…</p>
+
+  const rows = current.processes.flatMap((process) => {
+    const ds = toProcessDataSet(process.payload)
+    const refId = ds.processInformation.quantitativeReference.referenceToReferenceFlow
+    return ds.exchanges
+      .filter((ex) => ex.referenceToFlowDataSet.refObjectId === flowId)
+      .map((ex) => ({ process, ex, isReference: ex.dataSetInternalID === refId }))
+  })
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>
+            <HeaderWithHelp
+              label="Process"
+              help="A step in making a product, like pumping oil or weaving fabric. Click a name to open that step."
+            />
+          </TableHead>
+          <TableHead>
+            <HeaderWithHelp
+              label="Role"
+              help="How this step involves this flow. Output (made by): it comes out of the step, so this is where it comes from. Input (used by): it goes into the step, so this is where it goes next."
+            />
+          </TableHead>
+          <TableHead>
+            <HeaderWithHelp
+              label="Amount"
+              help="How much of this flow the step makes or uses, for one batch of the step's main product."
+            />
+          </TableHead>
+          <TableHead>
+            <HeaderWithHelp
+              label="Unit"
+              help="What the amount is measured in, such as kg for mass."
+            />
+          </TableHead>
+          <TableHead>
+            <HeaderWithHelp
+              label="Reference product"
+              help="✓ means this step exists to make this flow (its main product). ✗ means the flow is just an ingredient or a side effect, like pollution."
+            />
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(({ process, ex, isReference }) => (
+          <TableRow key={`${process.id}-${ex.dataSetInternalID}`}>
+            <TableCell className="whitespace-normal">
+              <Link to={`/open-data/process/${process.id}`} className="text-primary hover:underline">
+                {process.name}
+              </Link>
+            </TableCell>
+            <TableCell>
+              {ex.exchangeDirection === "Output" ? "Output (made by)" : "Input (used by)"}
+            </TableCell>
+            <TableCell>{ex.resultingAmount ?? ex.meanAmount ?? "-"}</TableCell>
+            <TableCell>{unit}</TableCell>
+            <TableCell>
+              {isReference ? (
+                <CircleCheck className="size-4 text-primary" />
+              ) : (
+                <CircleX className="text-muted-foreground size-4" />
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+        {rows.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={5} className="text-muted-foreground">
+              No processes use or produce this flow yet.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  )
+}
+
 export function FlowDetail() {
   const { id } = useParams<{ id: string }>()
   const { dataset, dependencies, error } = useDatasetGraph(id)
@@ -51,6 +161,14 @@ export function FlowDetail() {
   const info = ds.flowInformation
   const model = ds.modellingAndValidation
   const admin = ds.administrativeInformation
+  const refProperty = ds.flowProperties.find(
+    (p) => p.dataSetInternalID === info.quantitativeReference.referenceToReferenceFlowProperty,
+  )
+  const refUnit = referenceUnitFor(
+    refProperty?.referenceToFlowPropertyDataSet.refObjectId ?? null,
+    flowPropertiesById,
+    unitGroupsById,
+  )
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -68,6 +186,7 @@ export function FlowDetail() {
               <TabsTrigger value="model">Modelling and validation</TabsTrigger>
               <TabsTrigger value="admin">Administrative information</TabsTrigger>
               <TabsTrigger value="property">Flow property</TabsTrigger>
+              <TabsTrigger value="usedIn">Used in processes</TabsTrigger>
             </TabsList>
 
             <TabsContent value="info" className="flex flex-col gap-6 pt-6">
@@ -201,6 +320,9 @@ export function FlowDetail() {
                   )}
                 </TableBody>
               </Table>
+            </TabsContent>
+            <TabsContent value="usedIn" className="pt-6">
+              <UsedInProcesses flowId={dataset.id} unit={refUnit} />
             </TabsContent>
           </Tabs>
         </CardContent>
