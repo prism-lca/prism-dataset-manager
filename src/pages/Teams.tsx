@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { TestFeatureNote } from "@/components/team/submission-status"
 import { createTeam, joinTeam, listMyTeams, listTeamMembers, type Team, type TeamMember } from "@/lib/teams"
+import { TeamGuide } from "@/components/team/team-guide"
 import { useSessionStore } from "@/state/session"
 
 export function Teams() {
@@ -39,6 +40,7 @@ export function Teams() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <TestFeatureNote />
+      <TeamGuide />
       <div className="grid gap-4 md:grid-cols-2">
         <TeamAction
           title="Create a team"

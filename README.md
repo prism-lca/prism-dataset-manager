@@ -156,7 +156,21 @@ retries, then removes its fixtures. Use only a disposable local database.
 
 ### Team submissions (test feature)
 
-Apply `supabase/migrations/202612180001_team_submissions.sql` after the earlier
+Share datasets with a team in a simplified GitHub-style flow: your **My Data**
+is your own branch, a **submission** is a pull request, and teammates review it
+before it is merged into the team's data.
+
+**Tutorial (with screenshots):** [Sharing your data with a team](docs/guides/team-submissions-tutorial.md)
+
+1. **My teams:** create a team and share its join code, or join with a teammate's code.
+2. **Open a dataset in My Data** and click **Submit to team**.
+3. **Pick the team** and write one sentence on what you added or changed.
+4. **Submissions:** follow its status (Waiting for review, Merged, Not accepted, Withdrawn).
+5. **Need to change it?** Withdraw the waiting submission and submit again.
+
+![Submissions list](docs/features/images/team-submissions/6-submissions-everyone.png)
+
+**Setup:** apply `supabase/migrations/202612180001_team_submissions.sql` after the earlier
 migrations. To check it on a disposable local database, run
 `supabase/tests/team_submissions.sql` after the commands above, the
 `storage_bootstrap.sql` file and the lossless-import migration. See

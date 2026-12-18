@@ -16,6 +16,7 @@ import {
   type Team,
   type TeamMember,
 } from "@/lib/teams"
+import { TeamGuide } from "@/components/team/team-guide"
 import { useSessionStore } from "@/state/session"
 
 const ALL = "all"
@@ -75,6 +76,7 @@ export function Submissions() {
   return (
     <div className="flex flex-col gap-4">
       <TestFeatureNote />
+      <TeamGuide />
       <Card>
         <CardHeader className="flex flex-col gap-4">
           <div>
