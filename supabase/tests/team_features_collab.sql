@@ -65,6 +65,26 @@ select public.mark_notifications_read();
 select pg_temp.assert_true(not exists (select 1 from public.notifications where read_at is null), 'all read');
 select pg_temp.expect_error($$update public.notifications set read_at = null$$, '42501');
 
+-- Profiles: names visible to teammates only; email sync after an Auth change.
+select pg_temp.as_user('c1000000-0000-4000-8000-00000000000c');
+select pg_temp.expect_error($$select public.update_my_profile('Liam', ' ')$$, '22023');
+select public.update_my_profile(' Liam ', 'Ortiz');
+select pg_temp.as_user('b1000000-0000-4000-8000-00000000000b');
+select pg_temp.assert_true((select first_name || ' ' || last_name from public.profiles
+  where user_id = 'c1000000-0000-4000-8000-00000000000c') = 'Liam Ortiz', 'teammate sees name');
+select pg_temp.expect_error($$insert into public.profiles(user_id) values (auth.uid())$$, '42501');
+select pg_temp.as_user('d1000000-0000-4000-8000-00000000000d');
+select pg_temp.assert_true((select count(*) from public.profiles) = 0, 'non-teammates cannot see names');
+select pg_temp.as_admin();
+update auth.users set email = 'liam.new@example.org' where id = 'c1000000-0000-4000-8000-00000000000c';
+select pg_temp.as_user('c1000000-0000-4000-8000-00000000000c');
+select public.sync_my_member_email();
+select pg_temp.assert_true((select email from public.team_members where user_id = auth.uid()) = 'liam.new@example.org', 'member email synced');
+select pg_temp.as_admin();
+update auth.users set email = 'member2@example.org' where id = 'c1000000-0000-4000-8000-00000000000c';
+select pg_temp.as_user('c1000000-0000-4000-8000-00000000000c');
+select public.sync_my_member_email();
+
 -- Invite links.
 select pg_temp.as_user('b1000000-0000-4000-8000-00000000000b');
 select pg_temp.expect_error($$select public.create_invite_link((select id from t), 'admin', 7)$$, '42501');

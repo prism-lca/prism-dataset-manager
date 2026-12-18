@@ -10,10 +10,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useConfirm } from "@/components/teams/confirm-dialog"
 import { ErrorText, Notice, RoleBadge } from "@/components/teams/team-ui"
 import { OpenWorkWarning } from "@/components/teams/open-work-warning"
+import { EditProfileDialog } from "@/components/teams/edit-profile-dialog"
 import {
   ROLE_LABELS, can, cancelInvitation, formatWhen, inviteToTeam, listPendingInvitations, listTeamActivity, listTeamApprovals,
-  listTeamDatasets, listTeamMembers, listTeamSubmissions, memberStats, removeTeamMember, resendInvitation, setMemberRole, teamErrorMessage,
-  type SubmissionApproval, type TeamActivity, type TeamDataset, type TeamInvitation, type TeamMember, type TeamRole, type TeamSubmission,
+  fullName, listProfiles, listTeamDatasets, listTeamMembers, listTeamSubmissions, memberStats, removeTeamMember, resendInvitation, setMemberRole, teamErrorMessage,
+  type Profile, type SubmissionApproval, type TeamActivity, type TeamDataset, type TeamInvitation, type TeamMember, type TeamRole, type TeamSubmission,
 } from "@/lib/teams"
 import { useTeam } from "@/pages/teams/team-context"
 
@@ -26,6 +27,8 @@ export function TeamMembers() {
   const [invites, setInvites] = useState<TeamInvitation[]>([])
   const [ctx, setCtx] = useState<{ data: TeamDataset[]; subs: TeamSubmission[]; approvals: SubmissionApproval[]; activity: TeamActivity[] }>({ data: [], subs: [], approvals: [], activity: [] })
   const [inviting, setInviting] = useState(false)
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({})
+  const [editingProfile, setEditingProfile] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const { ask, dialog } = useConfirm()
@@ -35,6 +38,7 @@ export function TeamMembers() {
       const [m, i, data, subs, approvals, activity] = await Promise.all([listTeamMembers(team.id), listPendingInvitations(team.id),
         listTeamDatasets(team.id), listTeamSubmissions(team.id), listTeamApprovals(team.id), listTeamActivity(team.id, 1000)])
       setMembers(m); setInvites(i); setCtx({ data, subs, approvals, activity })
+      setProfiles(await listProfiles(m.map(x => x.user_id)))
     } catch (e) { setError(teamErrorMessage(e)) }
   }, [team.id])
   useEffect(() => { void load() }, [load])
@@ -43,7 +47,7 @@ export function TeamMembers() {
     setError(null); setNotice(null)
     try { await action(); await load(); if (done) setNotice(done) } catch (e) { setError(teamErrorMessage(e)) }
   }
-  const label = (m: TeamMember) => m.email ?? "a member"
+  const label = (m: TeamMember) => fullName(profiles[m.user_id]) || m.email || "a member"
   const openWork = (id: string) => ({
     subs: ctx.subs.filter(s => s.submitted_by === id && s.status === "pending"),
     claims: ctx.data.filter(d => d.claimed_by === id),
@@ -65,9 +69,13 @@ export function TeamMembers() {
     <CardContent className="flex flex-col gap-3">
       <ErrorText error={error} />
       <Notice text={notice} />
+      {members.length > 0 && !fullName(profiles[userId]) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950/30">
+        <span>Add your name so teammates know who you are.</span>
+        <Button size="sm" variant="outline" onClick={() => setEditingProfile(true)}>Add your name</Button>
+      </div>}
       <Table>
         <TableHeader><TableRow>
-          <TableHead>Member</TableHead><TableHead>Role</TableHead>
+          <TableHead>Name &amp; email</TableHead><TableHead>Role</TableHead>
           <TableHead className="text-center" title="Datasets in Team Data they contributed">Shared</TableHead>
           <TableHead className="text-center" title="Submissions they approved or rejected">Reviewed</TableHead>
           <TableHead className="text-center" title="Their submissions that were rejected">Rejected</TableHead>
@@ -77,7 +85,11 @@ export function TeamMembers() {
           {members.map(m => {
             const me = m.user_id === userId, s = memberStats(m.user_id, ctx.data, ctx.subs, ctx.approvals, ctx.activity)
             return <TableRow key={m.user_id}>
-              <TableCell>{label(m)}{me && <span className="text-muted-foreground"> (you)</span>}<div className="text-xs text-muted-foreground">Joined {formatWhen(m.joined_at)}</div></TableCell>
+              <TableCell>
+                <div className="font-medium">{fullName(profiles[m.user_id]) || <span className="font-normal text-muted-foreground italic">No name yet</span>}{me && <span className="font-normal text-muted-foreground"> (you)</span>}</div>
+                <div className="text-xs text-muted-foreground">{m.email ?? "—"}</div>
+                <div className="text-xs text-muted-foreground">Joined {formatWhen(m.joined_at)}</div>
+              </TableCell>
               <TableCell>
                 {can.changeRoles(role) && m.role !== "owner"
                   ? <select aria-label={`Role for ${label(m)}`} className={selectClass} value={m.role}
@@ -92,6 +104,7 @@ export function TeamMembers() {
               <TableCell className="text-muted-foreground">{s.lastActive ? formatWhen(s.lastActive) : "—"}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
+                  {me && <Button size="xs" variant="ghost" onClick={() => setEditingProfile(true)}>Edit profile</Button>}
                   <Button asChild size="xs" variant="ghost"><Link to={`../activity?person=${m.user_id}`}>Activity</Link></Button>
                   {!me && can.removeMember(role, m.role) && <Button size="xs" variant="ghost" className="text-destructive" onClick={() => ask({
                     title: `Remove ${label(m)}?`, destructive: true, confirmLabel: "Remove",
@@ -128,6 +141,8 @@ export function TeamMembers() {
           : <>See <Link className="underline" to="../settings">Roles</Link> for what each role can do.</>}
       </p>
     </CardContent>
+    <EditProfileDialog open={editingProfile} onOpenChange={setEditingProfile} profile={profiles[userId]}
+      onSaved={async msg => { await load(); setNotice(msg) }} />
     <InviteDialog open={inviting} onOpenChange={setInviting} onDone={async msg => { await load(); setNotice(msg) }} />
     {dialog}
   </Card>

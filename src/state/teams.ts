@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { listMyInvitations, listMyRoles, listMyTeams, type Team, type TeamRole } from "@/lib/teams"
+import { listMyInvitations, listMyRoles, listMyTeams, syncMyMemberEmail, type Team, type TeamRole } from "@/lib/teams"
 import { supabase } from "@/lib/supabase"
 import { useSessionStore } from "@/state/session"
 
@@ -24,6 +24,8 @@ export const useTeamsStore = create<TeamsState>((set) => ({
       return
     }
     try {
+      // Keep member lists in step with a confirmed email change (cheap no-op otherwise).
+      await syncMyMemberEmail().catch(() => undefined)
       const [teams, roles, invites] = await Promise.all([
         listMyTeams(), listMyRoles(user.id), user.email ? listMyInvitations(user.email) : Promise.resolve([]),
       ])

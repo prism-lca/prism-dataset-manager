@@ -73,6 +73,7 @@ export interface SubmissionApproval { submission_id: string; user_id: string; cr
 export interface InviteLink { team_id: string; code: string; role: "admin" | "member"; expires_at: string; active: boolean; created_at: string }
 export interface InvitePreview { team_id: string; name: string; description: string; member_count: number; role: "admin" | "member"; already_member: boolean }
 export interface AppNotification { id: number; user_id: string; team_id: string | null; kind: string; message: string; link: string | null; read_at: string | null; created_at: string }
+export interface Profile { user_id: string; first_name: string; last_name: string; updated_at: string }
 export interface TeamActivity {
   id: number
   team_id: string
@@ -250,6 +251,24 @@ export function inviteUrl(code: string): string {
   return `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/join/${code}`
 }
 
+export async function listProfiles(userIds: string[]): Promise<Record<string, Profile>> {
+  if (!userIds.length) return {}
+  const { data, error } = await db().from("profiles").select("*").in("user_id", userIds)
+  if (error) throw error
+  return Object.fromEntries((data as Profile[]).map(p => [p.user_id, p]))
+}
+
+/** "Kezia Suteja", or "" when no name is saved yet. */
+export function fullName(p: Pick<Profile, "first_name" | "last_name"> | undefined): string {
+  return p ? `${p.first_name} ${p.last_name}`.trim() : ""
+}
+
+/** Change the sign-in email. Supabase emails a confirmation link; the change applies after it is clicked. */
+export async function requestEmailChange(email: string): Promise<void> {
+  const { error } = await db().auth.updateUser({ email: email.trim().toLowerCase() })
+  if (error) throw error
+}
+
 // ---- Writes (all go through checked database functions) ----
 
 async function rpc<T = void>(fn: string, args: Record<string, unknown>): Promise<T> {
@@ -293,6 +312,9 @@ export const setTeamDatasetTags = (id: string, tags: string[]) => rpc("set_team_
 export const copyTeamDatasetToMine = (id: string) => rpc<string>("copy_team_dataset_to_mine", { p_team_dataset_id: id })
 export const logTeamExport = (teamId: string, count: number, format: string) =>
   rpc("log_team_export", { p_team_id: teamId, p_count: count, p_format: format })
+export const updateMyProfile = (firstName: string, lastName: string) =>
+  rpc<Profile>("update_my_profile", { p_first_name: firstName, p_last_name: lastName })
+export const syncMyMemberEmail = () => rpc("sync_my_member_email", {})
 export const markNotificationsRead = (ids?: number[]) => rpc("mark_notifications_read", { p_ids: ids ?? null })
 
 // ---- Helpers ----

@@ -1082,6 +1082,55 @@ end;
 $$;
 
 ------------------------------------------------------------------------------
+-- Profiles: first and last name, visible to people who share a team.
+-- Email lives in Supabase Auth; after a confirmed email change the app calls
+-- sync_my_member_email so team member lists show the new address.
+------------------------------------------------------------------------------
+create table public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  first_name text not null default '' check (length(first_name) <= 100),
+  last_name text not null default '' check (length(last_name) <= 100),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from public, anon, authenticated;
+grant select on public.profiles to authenticated;
+create function public.shares_team_with(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.team_members a join public.team_members b on a.team_id = b.team_id
+    where a.user_id = auth.uid() and b.user_id = p_user)
+$$;
+create policy "read own and teammates' profiles" on public.profiles for select to authenticated
+  using (user_id = auth.uid() or public.shares_team_with(user_id));
+
+create function public.update_my_profile(p_first_name text, p_last_name text)
+returns public.profiles language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := prism_private.require_user();
+  row_ public.profiles;
+begin
+  if length(btrim(coalesce(p_first_name, ''))) = 0 or length(btrim(coalesce(p_last_name, ''))) = 0 then
+    raise exception using errcode = '22023', message = 'Enter both a first and a last name.';
+  end if;
+  insert into public.profiles(user_id, first_name, last_name)
+  values (actor, btrim(p_first_name), btrim(p_last_name))
+  on conflict (user_id) do update set first_name = excluded.first_name, last_name = excluded.last_name, updated_at = now()
+  returning * into row_;
+  return row_;
+end;
+$$;
+
+-- Copy the caller's current (confirmed) Auth email into their team memberships.
+create function public.sync_my_member_email()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform prism_private.require_user();
+  update public.team_members set email = public.my_email()
+  where user_id = auth.uid() and email is distinct from public.my_email();
+end;
+$$;
+
+------------------------------------------------------------------------------
 -- Grants
 ------------------------------------------------------------------------------
 revoke all on all functions in schema prism_private from public, anon, authenticated;
@@ -1099,7 +1148,8 @@ revoke all on function
   public.invite_link_preview(text), public.join_team_with_link(text),
   public.claim_team_dataset(uuid), public.release_team_dataset(uuid),
   public.set_team_dataset_tags(uuid, text[]), public.copy_team_dataset_to_mine(uuid),
-  public.log_team_export(uuid, integer, text)
+  public.log_team_export(uuid, integer, text),
+  public.shares_team_with(uuid), public.update_my_profile(text, text), public.sync_my_member_email()
   from public, anon;
 grant execute on function
   public.team_role(uuid), public.is_team_member(uuid), public.is_team_manager(uuid),
@@ -1115,7 +1165,8 @@ grant execute on function
   public.invite_link_preview(text), public.join_team_with_link(text),
   public.claim_team_dataset(uuid), public.release_team_dataset(uuid),
   public.set_team_dataset_tags(uuid, text[]), public.copy_team_dataset_to_mine(uuid),
-  public.log_team_export(uuid, integer, text)
+  public.log_team_export(uuid, integer, text),
+  public.shares_team_with(uuid), public.update_my_profile(text, text), public.sync_my_member_email()
   to authenticated;
 
 commit;

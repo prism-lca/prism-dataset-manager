@@ -52,6 +52,9 @@ its own migration and pages.
 - [ ] **Export team data**: one JSON file (all or current view); logged.
 - [ ] **Contributor summary**: Shared / Reviewed / Rejected / Last active per member.
 - [ ] **Activity export**: CSV of the current filters; filter by person.
+- [ ] **Names and profile**: Members shows first and last name with the email
+      below. Each person can edit their own name and email ("Edit profile");
+      an email change is confirmed through a link sent to the new address.
 - [ ] **Per-dataset history**: History tab in each team dataset.
 
 ### Team page layout
