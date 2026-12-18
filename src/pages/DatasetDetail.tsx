@@ -1,3 +1,4 @@
+import { DatasetReviewPanel } from '@/components/review/dataset-review-panel'
 import { DatasetSourceData } from '@/components/ilcd/dataset-source-data'
 import { useParams } from "react-router-dom"
 import { getDatasetTypeInfo } from "@/lib/datasets"
@@ -16,18 +17,18 @@ export function DatasetDetail() {
   if (!typeInfo) return null
   switch (typeInfo.type) {
     case "model":
-      return <><ModelDetail /><DatasetSourceData /></>
+      return <><ModelDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "process":
-      return <><ProcessDetail /><DatasetSourceData /></>
+      return <><ProcessDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "flow":
-      return <><FlowDetail /><DatasetSourceData /></>
+      return <><FlowDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "flow_property":
-      return <><FlowPropertyDetail /><DatasetSourceData /></>
+      return <><FlowPropertyDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "unit_group":
-      return <><UnitGroupDetail /><DatasetSourceData /></>
+      return <><UnitGroupDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "source":
-      return <><SourceDetail /><DatasetSourceData /></>
+      return <><SourceDetail /><DatasetReviewPanel /><DatasetSourceData /></>
     case "contact":
-      return <><ContactDetail /><DatasetSourceData /></>
+      return <><ContactDetail /><DatasetReviewPanel /><DatasetSourceData /></>
   }
 }

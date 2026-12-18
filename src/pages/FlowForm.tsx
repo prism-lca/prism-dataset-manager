@@ -1,3 +1,4 @@
+import { useSaveTarget } from '@/components/review/use-save-target'
 import { useLosslessForm } from '@/hooks/use-lossless-form'
 import { useEffect, useState, type FormEvent } from "react"
 import { Navigate, useNavigate, useParams } from "react-router-dom"
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/select"
 import { LangTextField } from "@/components/ilcd/lang-text-field"
 import { DatasetRefField } from "@/components/ilcd/dataset-ref-field"
-import { createDataset, getDataset, updateDataset, type Dataset } from "@/lib/datasets"
+import { type Dataset } from "@/lib/datasets"
 import { supabase } from "@/lib/supabase"
 import { useSessionStore } from "@/state/session"
 import {
@@ -39,6 +40,7 @@ export function FlowForm() {
   const navigate = useNavigate()
 
   const { value: ds, setValue: setDs, loadDataset, prepareInput } = useLosslessForm(toFlowDataSet)
+  const { loadForEdit, save, renderSaveTarget } = useSaveTarget("flow")
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [existing, setExisting] = useState<Dataset | null | undefined>(
@@ -47,11 +49,11 @@ export function FlowForm() {
 
   useEffect(() => {
     if (!id) return
-    getDataset(id).then((d) => {
+    loadForEdit(id).then((d) => {
       setExisting(d ?? null)
       if (d) loadDataset(d)
     })
-  }, [id, loadDataset])
+  }, [id, loadDataset, loadForEdit])
 
   if (!session) return <Navigate to="/sign-in" replace />
   if (id && existing === undefined) return null
@@ -149,8 +151,7 @@ export function FlowForm() {
 
     try {
       const input = prepareInput({ type: "flow" as const, name, description, payload: ds as unknown as Record<string, unknown> })
-      const dataset = id ? await updateDataset(id, input, existing?.updated_at) : await createDataset(input)
-      navigate(`/open-data/flow/${dataset.id}`)
+      navigate(await save(id, input, existing?.updated_at))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save.")
       setSubmitting(false)
@@ -426,6 +427,8 @@ export function FlowForm() {
                 </div>
               </TabsContent>
             </Tabs>
+
+            {renderSaveTarget(ds)}
 
             {error && <p className="text-destructive text-sm">{error}</p>}
 

@@ -25,7 +25,7 @@ describe("dataset queries", () => {
     mocks.range.mockResolvedValue({ data: [{ id: "row" }], error: null })
     const rows = await listDatasetSummaries("flow", 2, 50, true)
     expect(rows).toEqual([{ id: "row" }])
-    expect(query.select).toHaveBeenCalledWith("id,type,name,description,created_by,visibility,created_at")
+    expect(query.select).toHaveBeenCalledWith("id,type,name,description,created_by,visibility,team_id,created_at")
     expect(query.eq).toHaveBeenCalledWith("type", "flow")
     expect(mocks.range).toHaveBeenCalledWith(100, 150)
   })
