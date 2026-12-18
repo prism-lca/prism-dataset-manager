@@ -6,10 +6,13 @@ import {
   Database,
   Download,
   FileStack,
+  GitPullRequest,
   LogOut,
+  Tag,
   Ruler,
   Upload,
   User,
+  Users,
   Workflow,
 } from "lucide-react"
 import {
@@ -112,6 +115,32 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Review</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {[
+                { to: "/submissions", label: "Submissions", Icon: GitPullRequest },
+                { to: "/releases", label: "Releases", Icon: Tag },
+                { to: "/teams", label: "Teams", Icon: Users },
+              ].map(({ to, label, Icon }) => (
+                <SidebarMenuItem key={to}>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={label}
+                    isActive={location.pathname.startsWith(to)}
+                    className={ACTIVE_CLASS}
+                  >
+                    <Link to={to}>
+                      <Icon className="size-4" />
+                      <span>{label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -47,6 +47,48 @@ python3 scripts/export_seed.py
 
 The exporter reads the public dataset fields using the Supabase URL and anon key from `.env`. Review and commit the resulting `supabase/seed.sql`.
 
+### Team review (submissions, checks, version history)
+
+Apply `supabase/migrations/202612180001_team_review.sql` after the earlier
+migrations, before deploying the frontend that uses it. It adds:
+
+- **Teams and roles** (sidebar → Teams): create a team and add members by the
+  email they sign in with. Each dataset has an **owner** (whoever created it,
+  or moved it into the team); team **admins** oversee every team dataset,
+  manage members and roles, and create releases.
+- **Submissions** (sidebar → Submissions): team datasets are never edited
+  directly. Editing one adds the change to a **draft** submission, like a
+  pull request. Forms flag missing fields and links that are missing or not
+  accessible before saving. A draft is checked against the team's current
+  data as it changes, and **Submit for review** stays blocked while any check
+  fails: missing, wrong-type or inaccessible references, deletions that would
+  break other datasets, or changes whose dataset moved on since the edit
+  began ("Update from main" merges field by field and asks only about
+  conflicting fields).
+- **Review and sign-off**: merging needs a current approval from a teammate
+  other than the author, no outstanding change requests, and, for every
+  changed dataset, approval from its owner or a team admin (like GitHub code
+  owners). Approvals given before the latest edit stop counting. The merge
+  applies the whole submission atomically.
+- **Version history**: every create, edit, import, restore and merge records a
+  full snapshot, shown as a timeline with field diffs on each dataset page.
+  Restoring writes the old content as a new version; for team datasets the
+  owner or an admin proposes it in a submission. Existing datasets start with
+  one baseline version. "Undo last change" goes back one version the same way.
+- **Revert a merged submission** (like `git revert`; admins, or the owner of
+  every dataset it touched): opens a new submission that undoes all of it.
+  Updates are reversed field by field, so later work on other fields stays;
+  created datasets are proposed for deletion; deleted ones are recreated from a
+  snapshot taken when the deletion merged.
+- **Tagged releases** (sidebar → Releases; admins create them): freeze the
+  exact version of every team dataset under a tag such as `v1.0`, with notes.
+  Releases are never edited or deleted. Each has a citation line and a JSON
+  export of exactly the frozen versions; versions in a release are kept even
+  if their dataset is later deleted.
+
+Personal data and team data do not reference each other's private datasets,
+so every teammate can open everything a team dataset depends on.
+
 ### Original file preservation
 
 Apply migrations in filename order. Existing deployed projects additionally need

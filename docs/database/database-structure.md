@@ -8,12 +8,20 @@ reflects the repository migrations through October 11, 2026.
 
 | Table | Purpose | Fields |
 | --- | --- | --- |
-| `datasets` | Stores all seven dataset types | `id`, `type`, `name`, `description`, `payload`, `created_by`, `visibility`, `import_batch_id`, `source_id`, `source_version`, `schema_version`, `created_at`, `updated_at` |
+| `datasets` | Stores all seven dataset types | `id`, `type`, `name`, `description`, `payload`, `created_by`, `visibility`, `team_id`, `import_batch_id`, `source_id`, `source_version`, `schema_version`, `created_at`, `updated_at` |
 | `dataset_references` | Stores references between datasets | `id`, `source_dataset_id`, `target_dataset_id`, `expected_target_type`, `reference_role`, `reference_path` |
 | `import_batches` | Records each confirmed import and its result | `id`, `created_by`, `source_format`, `source_filename`, `summary`, `artifact_id`, `created_at` |
 | `import_artifacts` | Records original upload metadata and storage location | `id`, `created_by`, `source_format`, `source_filename`, `media_type`, `byte_size`, `sha256`, `storage_bucket`, `storage_path`, `entry_inventory`, `created_at` |
 | `dataset_source_records` | Links a dataset to its original artifact and source mapping information | `id`, `dataset_id`, `artifact_id`, `source_kind`, `locators`, `mapping_report`, `created_at` |
 | `import_cleanup_claims` | Coordinates cleanup of unconfirmed uploads | `storage_path`, `claimed_at` |
+| `teams` | Groups of users who share datasets | `id`, `name`, `created_by`, `created_at` |
+| `team_members` | Team membership and role | `team_id`, `user_id`, `role`, `email`, `added_at` |
+| `dataset_versions` | Full snapshot of each dataset write | `id`, `dataset_id`, `version_no`, `name`, `description`, `payload`, `change_kind`, `restored_from`, `submission_id`, `changed_by`, `created_at` |
+| `submissions` | Proposed changes to a team's datasets, reviewed before merging | `id`, `team_id`, `title`, `description`, `status`, `created_by`, `created_at`, `updated_at`, `merged_by`, `merged_at` |
+| `submission_changes` | One proposed create, update or delete, with the version it started from | `id`, `submission_id`, `dataset_id`, `dataset_type`, `action`, `base_version_id`, `name`, `description`, `payload`, `deleted_snapshot`, `updated_at` |
+| `submission_reviews` | Comments, approvals and change requests | `id`, `submission_id`, `reviewer`, `reviewer_email`, `verdict`, `body`, `dataset_id`, `created_at` |
+| `releases` | Named, frozen snapshots of a team's datasets for export and citation | `id`, `team_id`, `tag`, `name`, `description`, `dataset_count`, `created_by`, `created_at` |
+| `release_items` | The exact version of each dataset in a release | `release_id`, `dataset_id`, `version_id`, `dataset_type`, `name` |
 
 Each dataset occupies one row in `datasets`. The `type` field identifies a
 Model, Process, Flow, Flow Property, Unit Group, Source, or Contact. Its domain
@@ -102,6 +110,23 @@ An upload can reach Storage before the user confirms an import.
 confirmation cannot lose its original file. Scheduled cleanup removes only
 unconfirmed uploads older than 24 hours.
 
+### 8. Team review works like pull requests
+
+Team datasets (`team_id` set) are the team's "main". Row-level security blocks
+direct edits to them; changes arrive only through `merge_submission`, which
+requires a teammate's approval and a clean `check_submission` result. Each
+proposed update records its `base_version_id`, so a change made against an
+older version is flagged as out of date instead of silently overwriting newer
+work. `dataset_versions` is written by a trigger on every content change, so no
+client can skip it. Submissions start as drafts; `submit_submission` opens one for review only
+when its checks pass. A merge needs sign-off from each changed dataset's owner
+(`created_by`) or a team admin. Tagged releases point at immutable
+`dataset_versions` rows, so a release never drifts. When a dataset is deleted,
+its versions are removed unless a release froze them. A team dataset deleted
+by a merged submission keeps a `deleted_snapshot` on that change, so reverting
+the submission can recreate it; personal datasets deleted directly cannot be
+restored yet.
+
 ## Schema Sources
 
 - [Base dataset schema](../../supabase/seed.sql)
@@ -109,4 +134,5 @@ unconfirmed uploads older than 24 hours.
 - [Dataset constraints and relationships](../../supabase/migrations/202610100001_dataset_references.sql)
 - [Original artifacts and source records](../../supabase/migrations/202610110001_lossless_import.sql)
 - [Scheduled original-file cleanup](../../supabase/migrations/202610110002_import_original_cleanup.sql)
+- [Teams, version history and submissions](../../supabase/migrations/202612180001_team_review.sql)
 - [Preservation roadmap and remaining acceptance](../plans/plan_09-16_lossless-import-ui.md)

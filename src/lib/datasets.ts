@@ -26,6 +26,7 @@ export interface Dataset {
   payload: Record<string, unknown>
   created_by: string | null
   visibility: "public" | "private"
+  team_id: string | null
   import_batch_id: string | null
   created_at: string
   updated_at: string
@@ -35,9 +36,9 @@ export interface Dataset {
 }
 
 export type DatasetSummary = Pick<Dataset,
-  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "created_at">
+  "id" | "type" | "name" | "description" | "created_by" | "visibility" | "team_id" | "created_at">
 
-const SUMMARY_COLUMNS = "id,type,name,description,created_by,visibility,created_at"
+const SUMMARY_COLUMNS = "id,type,name,description,created_by,visibility,team_id,created_at"
 
 export async function listDatasetSummaries(
   type: DatasetType, page = 0, pageSize = 50, lookahead = false,

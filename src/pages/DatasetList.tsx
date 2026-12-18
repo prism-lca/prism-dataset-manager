@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
-import { Eye, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react"
+import { Eye, ExternalLink, GitPullRequest, Pencil, Plus, Trash2 } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -27,11 +27,13 @@ import {
   listDatasetSummaries,
 } from "@/lib/datasets"
 import { useSessionStore } from "@/state/session"
+import { teamName, useTeamsStore } from "@/state/teams"
 
 export function DatasetList() {
   const { type } = useParams<{ type: string }>()
   const typeInfo = type ? getDatasetTypeInfo(type) : undefined
   const session = useSessionStore((s) => s.session)
+  const teams = useTeamsStore((s) => s.teams)
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
   const [cursor, setCursor] = useState({ type, page: 0 })
   const page = cursor.type === type ? cursor.page : 0
@@ -115,7 +117,7 @@ export function DatasetList() {
                   {d.description}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {d.visibility === "public" ? "Open Data" : "My Data"}
+                  {d.visibility === "public" ? "Open Data" : d.team_id ? `Team: ${teamName(teams, d.team_id) ?? "shared"}` : "My Data"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   <div className="flex items-center gap-1">
@@ -145,7 +147,20 @@ export function DatasetList() {
                         </a>
                       </Button>
                     )}
-                    {session?.user.id === d.created_by && (
+                    {d.team_id && teams.some((t) => t.id === d.team_id) && (
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Propose a change to ${d.name}`}
+                        title="Propose a change for team review"
+                      >
+                        <Link to={`/open-data/${typeInfo.type}/${d.id}/edit`}>
+                          <GitPullRequest className="size-4" />
+                        </Link>
+                      </Button>
+                    )}
+                    {session?.user.id === d.created_by && !d.team_id && (
                       <>
                         <Button
                           asChild
