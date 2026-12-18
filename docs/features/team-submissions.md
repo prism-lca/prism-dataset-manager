@@ -1,6 +1,7 @@
 # Team submissions (test feature)
 
 **Branch:** `Chau-team-submission-feature` · **Date:** 2026-12-18
+**Related plan:** [Compare, copy, import and export](../plans/plan_12-18_compare-import-export.md) (Open Data → My Data, choosing what to import, exporting a selection)
 
 This is the base of the team submission feature. Team collaboration in PRISM
 follows a simplified version of GitHub's workflow, so beginners learn a small set
@@ -150,7 +151,8 @@ The migration has **not** been applied to the shared Supabase project.
 ## Not built yet
 
 - **Review:** merge or reject, and where merged team data is stored.
-- **Open Data → My Data:** copying with a comparison, letting you choose which datasets to import.
+- **Open Data → My Data:** copying with a comparison, letting you choose which
+  datasets to import. See the [compare, copy, import and export plan](../plans/plan_12-18_compare-import-export.md).
 - **Dependencies:** a submitted Process still points at Flows in your My Data,
   which teammates can't open. Submitting related datasets together is still to
   be decided.
