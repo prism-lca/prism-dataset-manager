@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PERMISSIONS, activityCategory, can, formatWhen, shortName } from "@/lib/teams"
+import { PERMISSIONS, activityCategory, can, formatWhen, inviteCodeFrom, memberStats, parseTags, permissionRows, shortName, toCsv } from "@/lib/teams"
 
 describe("team permissions", () => {
   it("only the owner edits the team and changes roles", () => {
@@ -25,7 +25,7 @@ describe("team permissions", () => {
   })
   it("permission table agrees with the checks", () => {
     const row = (a: string) => PERMISSIONS.find(p => p.action.startsWith(a))!.roles
-    expect(row("Invite people")).toEqual(["owner", "admin"])
+    expect(row("Invite by email")).toEqual(["owner", "admin"])
     expect(row("Edit team")).toEqual(["owner"])
     expect(row("Submit")).toEqual(["owner", "admin", "member"])
   })
@@ -44,5 +44,38 @@ describe("helpers", () => {
     expect(shortName(null)).toBe("Someone")
     expect(activityCategory("invitation.sent")).toBe("invitation")
     expect(activityCategory("data.updated")).toBe("data")
+  })
+})
+
+describe("review rules", () => {
+  it("members review only when the team allows it", () => {
+    expect(can.review("member", { members_can_review: false })).toBe(false)
+    expect(can.review("member", { members_can_review: true })).toBe(true)
+    const row = permissionRows({ members_can_review: true }).find(p => p.action.startsWith("Approve"))!
+    expect(row.roles).toContain("member")
+  })
+  it("tags are editable by the contributor or a manager", () => {
+    expect(can.editTags("member", "u1", "u1")).toBe(true)
+    expect(can.editTags("member", "u2", "u1")).toBe(false)
+    expect(can.editTags("admin", "u2", "u1")).toBe(true)
+  })
+})
+
+describe("collaboration helpers", () => {
+  it("parses tags and invite codes", () => {
+    expect(parseTags(" Jacket, cotton ,, Jacket")).toEqual(["Jacket", "cotton"])
+    expect(inviteCodeFrom("https://x.org/prism/join/ab12cd/")).toBe("AB12CD")
+    expect(inviteCodeFrom(" ab12 ")).toBe("AB12")
+  })
+  it("counts contributions per member", () => {
+    const s = memberStats("u1",
+      [{ contributed_by: "u1" }, { contributed_by: "u2" }],
+      [{ id: "s1", submitted_by: "u1", status: "rejected", reviewed_by: "u2" }, { id: "s2", submitted_by: "u2", status: "rejected", reviewed_by: "u1" }, { id: "s3", submitted_by: "u2", status: "approved", reviewed_by: "u3" }],
+      [{ submission_id: "s3", user_id: "u1" }],
+      [{ actor_id: "u1", created_at: "2026-01-01" }, { actor_id: "u1", created_at: "2026-02-01" }])
+    expect(s).toEqual({ shared: 1, submitted: 1, reviewed: 2, rejected: 1, lastActive: "2026-02-01" })
+  })
+  it("quotes CSV fields", () => {
+    expect(toCsv([["a", 'say "hi"', null]])).toBe('"a","say ""hi""",""')
   })
 })

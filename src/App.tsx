@@ -20,6 +20,11 @@ import { TeamMembers } from "@/pages/teams/TeamMembers"
 import { TeamData } from "@/pages/teams/TeamData"
 import { TeamActivityPage } from "@/pages/teams/TeamActivityPage"
 import "@/state/teams"
+import "@/state/notifications"
+import { NotificationBell } from "@/components/teams/notification-bell"
+import { JoinTeam } from "@/pages/teams/JoinTeam"
+import { TeamReviews } from "@/pages/teams/TeamReviews"
+import { TeamSettings } from "@/pages/teams/TeamSettings"
 
 function App() {
   return (
@@ -32,6 +37,7 @@ function App() {
               <SidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
               <span className="font-medium">PRISM LCA</span>
+              <NotificationBell />
             </header>
             <main className="flex-1 overflow-auto p-4">
               <Routes>
@@ -47,8 +53,11 @@ function App() {
                   <Route index element={<TeamOverview />} />
                   <Route path="members" element={<TeamMembers />} />
                   <Route path="data" element={<TeamData />} />
+                  <Route path="reviews" element={<TeamReviews />} />
                   <Route path="activity" element={<TeamActivityPage />} />
+                  <Route path="settings" element={<TeamSettings />} />
                 </Route>
+                <Route path="/join/:code" element={<JoinTeam />} />
                 <Route path="/sign-in" element={<SignIn />} />
               </Routes>
             </main>

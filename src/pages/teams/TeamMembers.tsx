@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { useNavigate } from "react-router-dom"
-import { Check, Minus, UserPlus } from "lucide-react"
+import { Link, useNavigate } from "react-router-dom"
+import { Link2, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ErrorText, RoleBadge } from "@/components/teams/team-ui"
+import { useConfirm } from "@/components/teams/confirm-dialog"
+import { ErrorText, Notice, RoleBadge } from "@/components/teams/team-ui"
+import { OpenWorkWarning } from "@/components/teams/open-work-warning"
 import {
-  PERMISSIONS, ROLE_LABELS, can, cancelInvitation, formatWhen, inviteToTeam, listPendingInvitations, listTeamMembers,
-  removeTeamMember, setMemberRole, teamErrorMessage, transferOwnership, type TeamInvitation, type TeamMember, type TeamRole,
+  ROLE_LABELS, can, cancelInvitation, formatWhen, inviteToTeam, listPendingInvitations, listTeamActivity, listTeamApprovals,
+  listTeamDatasets, listTeamMembers, listTeamSubmissions, memberStats, removeTeamMember, resendInvitation, setMemberRole, teamErrorMessage,
+  type SubmissionApproval, type TeamActivity, type TeamDataset, type TeamInvitation, type TeamMember, type TeamRole, type TeamSubmission,
 } from "@/lib/teams"
 import { useTeam } from "@/pages/teams/team-context"
 
@@ -21,14 +24,17 @@ export function TeamMembers() {
   const navigate = useNavigate()
   const [members, setMembers] = useState<TeamMember[]>([])
   const [invites, setInvites] = useState<TeamInvitation[]>([])
+  const [ctx, setCtx] = useState<{ data: TeamDataset[]; subs: TeamSubmission[]; approvals: SubmissionApproval[]; activity: TeamActivity[] }>({ data: [], subs: [], approvals: [], activity: [] })
   const [inviting, setInviting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const { ask, dialog } = useConfirm()
 
   const load = useCallback(async () => {
     try {
-      const [m, i] = await Promise.all([listTeamMembers(team.id), listPendingInvitations(team.id)])
-      setMembers(m); setInvites(i)
+      const [m, i, data, subs, approvals, activity] = await Promise.all([listTeamMembers(team.id), listPendingInvitations(team.id),
+        listTeamDatasets(team.id), listTeamSubmissions(team.id), listTeamApprovals(team.id), listTeamActivity(team.id, 1000)])
+      setMembers(m); setInvites(i); setCtx({ data, subs, approvals, activity })
     } catch (e) { setError(teamErrorMessage(e)) }
   }, [team.id])
   useEffect(() => { void load() }, [load])
@@ -37,121 +43,120 @@ export function TeamMembers() {
     setError(null); setNotice(null)
     try { await action(); await load(); if (done) setNotice(done) } catch (e) { setError(teamErrorMessage(e)) }
   }
-
   const label = (m: TeamMember) => m.email ?? "a member"
+  const openWork = (id: string) => ({
+    subs: ctx.subs.filter(s => s.submitted_by === id && s.status === "pending"),
+    claims: ctx.data.filter(d => d.claimed_by === id),
+  })
 
-  return <>
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div>
-          <CardTitle>Members</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">{members.length} member{members.length === 1 ? "" : "s"}{invites.length ? ` · ${invites.length} invited` : ""}</p>
+  return <Card>
+    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+      <div>
+        <CardTitle>Members</CardTitle>
+        <p className="mt-1 text-sm text-muted-foreground">{members.length} member{members.length === 1 ? "" : "s"}{invites.length ? ` · ${invites.length} invited` : ""}</p>
+      </div>
+      {can.invite(role)
+        ? <div className="flex gap-2">
+          <Button asChild variant="outline"><Link to="../settings#invite-link"><Link2 /> Invite link</Link></Button>
+          <Button onClick={() => setInviting(true)}><UserPlus /> Invite by email</Button>
         </div>
-        {can.invite(role)
-          ? <Button onClick={() => setInviting(true)}><UserPlus /> Invite by email</Button>
-          : <span className="text-xs text-muted-foreground">Only Owners and Admins can invite people.</span>}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <ErrorText error={error} />
-        {notice && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{notice}</p>}
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Joined</TableHead><TableHead className="text-right">Actions</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {members.map(m => {
-              const me = m.user_id === userId
-              return <TableRow key={m.user_id}>
-                <TableCell>{label(m)}{me && <span className="text-muted-foreground"> (you)</span>}</TableCell>
-                <TableCell>
-                  {can.changeRoles(role) && m.role !== "owner"
-                    ? <select aria-label={`Role for ${label(m)}`} className={selectClass} value={m.role}
-                        onChange={e => act(() => setMemberRole(team.id, m.user_id, e.target.value as "admin" | "member"),
-                          `${label(m)} is now ${ROLE_LABELS[e.target.value as TeamRole]}.`)}>
-                        <option value="admin">Admin</option><option value="member">Member</option>
-                      </select>
-                    : <RoleBadge role={m.role} />}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{formatWhen(m.joined_at)}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    {can.changeRoles(role) && m.role !== "owner" && <Button size="xs" variant="ghost" onClick={() => {
-                      if (window.confirm(`Make ${label(m)} the Owner? You will become an Admin.`)) {
-                        void act(async () => { await transferOwnership(team.id, m.user_id); await refresh() }, `${label(m)} is now the Owner.`)
-                      }
-                    }}>Make owner</Button>}
-                    {!me && can.removeMember(role, m.role) && <Button size="xs" variant="ghost" className="text-destructive" onClick={() => {
-                      if (window.confirm(`Remove ${label(m)} from ${team.name}? Data they shared stays in the team.`)) {
-                        void act(() => removeTeamMember(team.id, m.user_id), `${label(m)} was removed.`)
-                      }
-                    }}>Remove</Button>}
-                    {me && m.role !== "owner" && <Button size="xs" variant="ghost" className="text-destructive" onClick={() => {
-                      if (window.confirm(`Leave ${team.name}?`)) {
-                        void act(async () => { await removeTeamMember(team.id, userId); await refresh(); navigate("/teams") })
-                      }
-                    }}>Leave team</Button>}
-                  </div>
-                </TableCell>
-              </TableRow>
-            })}
-            {invites.map(i => <TableRow key={i.id}>
-              <TableCell className="text-muted-foreground">{i.email}</TableCell>
-              <TableCell><span className="flex items-center gap-1.5"><RoleBadge role="invited" /><span className="text-xs text-muted-foreground">as {ROLE_LABELS[i.role]}</span></span></TableCell>
-              <TableCell className="text-muted-foreground">Sent {formatWhen(i.created_at)}</TableCell>
-              <TableCell className="text-right">
-                {can.invite(role) && <Button size="xs" variant="ghost" className="text-destructive"
-                  onClick={() => act(() => cancelInvitation(i.id), `Invitation for ${i.email} cancelled.`)}>Cancel invite</Button>}
+        : <span className="text-xs text-muted-foreground">Only Owners and Admins can invite people.</span>}
+    </CardHeader>
+    <CardContent className="flex flex-col gap-3">
+      <ErrorText error={error} />
+      <Notice text={notice} />
+      <Table>
+        <TableHeader><TableRow>
+          <TableHead>Member</TableHead><TableHead>Role</TableHead>
+          <TableHead className="text-center" title="Datasets in Team Data they contributed">Shared</TableHead>
+          <TableHead className="text-center" title="Submissions they approved or rejected">Reviewed</TableHead>
+          <TableHead className="text-center" title="Their submissions that were rejected">Rejected</TableHead>
+          <TableHead>Last active</TableHead><TableHead className="text-right">Actions</TableHead>
+        </TableRow></TableHeader>
+        <TableBody>
+          {members.map(m => {
+            const me = m.user_id === userId, s = memberStats(m.user_id, ctx.data, ctx.subs, ctx.approvals, ctx.activity)
+            return <TableRow key={m.user_id}>
+              <TableCell>{label(m)}{me && <span className="text-muted-foreground"> (you)</span>}<div className="text-xs text-muted-foreground">Joined {formatWhen(m.joined_at)}</div></TableCell>
+              <TableCell>
+                {can.changeRoles(role) && m.role !== "owner"
+                  ? <select aria-label={`Role for ${label(m)}`} className={selectClass} value={m.role}
+                    onChange={e => act(() => setMemberRole(team.id, m.user_id, e.target.value as "admin" | "member"), `${label(m)} is now ${ROLE_LABELS[e.target.value as TeamRole]}.`)}>
+                    <option value="admin">Admin</option><option value="member">Member</option>
+                  </select>
+                  : <RoleBadge role={m.role} />}
               </TableCell>
-            </TableRow>)}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader><CardTitle className="text-base">Who can do what</CardTitle></CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead>Action</TableHead>
-            {(["owner", "admin", "member"] as TeamRole[]).map(r => <TableHead key={r} className={`text-center ${r === role ? "text-foreground" : ""}`}>
-              {ROLE_LABELS[r]}{r === role && " (you)"}
-            </TableHead>)}
-          </TableRow></TableHeader>
-          <TableBody>
-            {PERMISSIONS.map(p => <TableRow key={p.action}>
-              <TableCell>{p.action}</TableCell>
-              {(["owner", "admin", "member"] as TeamRole[]).map(r => <TableCell key={r} className="text-center">
-                {p.roles.includes(r)
-                  ? <Check aria-label="allowed" className="mx-auto size-4 text-emerald-600" />
-                  : <Minus aria-label="not allowed" className="mx-auto size-4 text-muted-foreground" />}
-              </TableCell>)}
-            </TableRow>)}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-
-    <InviteDialog open={inviting} onOpenChange={setInviting}
-      onInvited={async email => { await load(); setNotice(`Invitation sent to ${email}. They'll see it on their My Teams page.`) }} />
-  </>
+              <TableCell className="text-center tabular-nums">{s.shared}</TableCell>
+              <TableCell className="text-center tabular-nums">{s.reviewed}</TableCell>
+              <TableCell className={`text-center tabular-nums ${s.rejected ? "text-destructive" : "text-muted-foreground"}`}>{s.rejected}</TableCell>
+              <TableCell className="text-muted-foreground">{s.lastActive ? formatWhen(s.lastActive) : "—"}</TableCell>
+              <TableCell className="text-right">
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="xs" variant="ghost"><Link to={`../activity?person=${m.user_id}`}>Activity</Link></Button>
+                  {!me && can.removeMember(role, m.role) && <Button size="xs" variant="ghost" className="text-destructive" onClick={() => ask({
+                    title: `Remove ${label(m)}?`, destructive: true, confirmLabel: "Remove",
+                    description: `They'll lose access to ${team.name} and be notified. Data they shared stays in the team.`,
+                    body: <OpenWorkWarning {...openWork(m.user_id)} you={false} />,
+                    onConfirm: async () => { await removeTeamMember(team.id, m.user_id); await load(); setNotice(`${label(m)} was removed.`) },
+                  })}>Remove</Button>}
+                  {me && m.role !== "owner" && <Button size="xs" variant="ghost" className="text-destructive" onClick={() => ask({
+                    title: `Leave ${team.name}?`, destructive: true, confirmLabel: "Leave team",
+                    description: "You'll need a new invitation to rejoin. Data you shared stays in the team.",
+                    body: <OpenWorkWarning {...openWork(userId)} you />,
+                    onConfirm: async () => { await removeTeamMember(team.id, userId); await refresh(); navigate("/teams") },
+                  })}>Leave</Button>}
+                </div>
+              </TableCell>
+            </TableRow>
+          })}
+          {invites.map(i => <TableRow key={i.id}>
+            <TableCell className="text-muted-foreground">{i.email}<div className="text-xs">Sent {formatWhen(i.created_at)}</div></TableCell>
+            <TableCell><span className="flex items-center gap-1.5"><RoleBadge role="invited" /><span className="text-xs text-muted-foreground">as {ROLE_LABELS[i.role]}</span></span></TableCell>
+            <TableCell colSpan={4} className="text-xs text-muted-foreground">Waiting for them to accept</TableCell>
+            <TableCell className="text-right">
+              {can.invite(role) && <div className="flex justify-end gap-1">
+                <Button size="xs" variant="ghost" onClick={() => act(() => resendInvitation(i.id), `Invitation resent to ${i.email}.`)}>Resend</Button>
+                <Button size="xs" variant="ghost" className="text-destructive" onClick={() => act(() => cancelInvitation(i.id), `Invitation for ${i.email} cancelled.`)}>Cancel</Button>
+              </div>}
+            </TableCell>
+          </TableRow>)}
+        </TableBody>
+      </Table>
+      <p className="text-xs text-muted-foreground">
+        Shared, Reviewed and Rejected are counted from this team's history and can be used to credit contributors.{" "}
+        {can.changeRoles(role) ? <>To make someone Owner, use <Link className="underline" to="../settings">Settings → Transfer ownership</Link>.</>
+          : <>See <Link className="underline" to="../settings">Roles</Link> for what each role can do.</>}
+      </p>
+    </CardContent>
+    <InviteDialog open={inviting} onOpenChange={setInviting} onDone={async msg => { await load(); setNotice(msg) }} />
+    {dialog}
+  </Card>
 }
 
-function InviteDialog({ open, onOpenChange, onInvited }: {
-  open: boolean; onOpenChange: (o: boolean) => void; onInvited: (email: string) => Promise<void>
-}) {
+function InviteDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: (msg: string) => Promise<void> }) {
   const { team, role } = useTeam()
-  const [email, setEmail] = useState("")
+  const [emails, setEmails] = useState("")
   const [inviteRole, setInviteRole] = useState<"admin" | "member">("member")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { if (open) { setEmail(""); setInviteRole("member"); setError(null) } }, [open])
+  useEffect(() => { if (open) { setEmails(""); setInviteRole("member"); setError(null) } }, [open])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    const list = [...new Set(emails.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean))]
+    const bad = list.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))
+    if (!list.length) return setError("Enter at least one email address.")
+    if (bad.length) return setError(`Not a valid email: ${bad.join(", ")}`)
     setBusy(true); setError(null)
-    try { await inviteToTeam(team.id, email, inviteRole); onOpenChange(false); await onInvited(email.trim().toLowerCase()) }
-    catch (err) { setError(teamErrorMessage(err)) } finally { setBusy(false) }
+    const failed: string[] = []
+    for (const addr of list) {
+      try { await inviteToTeam(team.id, addr, inviteRole) } catch (err) { failed.push(`${addr}: ${teamErrorMessage(err)}`) }
+    }
+    setBusy(false)
+    const sent = list.length - failed.length
+    if (failed.length && !sent) return setError(failed.join("\n"))
+    onOpenChange(false)
+    await onDone(`${sent} invitation${sent === 1 ? "" : "s"} sent.${failed.length ? ` Skipped ${failed.length}: ${failed.join("; ")}` : ""} They'll see it on My Teams.`)
   }
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
@@ -159,25 +164,24 @@ function InviteDialog({ open, onOpenChange, onInvited }: {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <DialogHeader>
           <DialogTitle>Invite by email</DialogTitle>
-          <DialogDescription>
-            They'll see the invitation on their My Teams page after signing in with this email, and can accept or decline it.
-          </DialogDescription>
+          <DialogDescription>They'll get a notification and see the invitation on My Teams after signing in with this email, where they can accept or decline it.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="invite-email">Email</Label>
-          <Input id="invite-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@fitnyc.edu" required autoFocus />
+          <Label htmlFor="invite-emails">Email addresses</Label>
+          <Textarea id="invite-emails" rows={2} value={emails} onChange={e => setEmails(e.target.value)} placeholder="name@fitnyc.edu, another@fitnyc.edu" autoFocus />
+          <p className="text-xs text-muted-foreground">Separate several emails with commas or new lines.</p>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="invite-role">Role</Label>
           <select id="invite-role" className={`${selectClass} h-9`} value={inviteRole} onChange={e => setInviteRole(e.target.value as "admin" | "member")}>
-            <option value="member">Member: view and submit data</option>
+            <option value="member">Member: view, copy and submit data</option>
             {can.inviteAdmins(role) && <option value="admin">Admin: also invite, remove Members and review</option>}
           </select>
         </div>
         <ErrorText error={error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="submit" disabled={busy || !email.trim()}>{busy ? "Sending…" : "Send invite"}</Button>
+          <Button type="submit" disabled={busy || !emails.trim()}>{busy ? "Sending…" : "Send invites"}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

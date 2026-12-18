@@ -1,20 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
-import { NavLink, Navigate, Outlet, useParams } from "react-router-dom"
+import { Link, NavLink, Navigate, Outlet, useParams } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
-import { Link } from "react-router-dom"
 import { RoleBadge } from "@/components/teams/team-ui"
-import { getTeam, teamErrorMessage, type Team } from "@/lib/teams"
-import type { TeamContext } from "@/pages/teams/team-context"
+import { can, getTeam, listTeamSubmissions, teamErrorMessage, type Team } from "@/lib/teams"
 import { cn } from "@/lib/utils"
+import type { TeamContext } from "@/pages/teams/team-context"
 import { useSessionStore } from "@/state/session"
 import { useTeamsStore } from "@/state/teams"
-
-const TABS = [
-  { to: "", label: "Overview", end: true },
-  { to: "members", label: "Members" },
-  { to: "data", label: "Team Data" },
-  { to: "activity", label: "Activity" },
-]
 
 export function TeamLayout() {
   const { teamId } = useParams<{ teamId: string }>()
@@ -22,12 +14,18 @@ export function TeamLayout() {
   const initialized = useSessionStore(s => s.initialized)
   const { roles, loaded, reload } = useTeamsStore()
   const [team, setTeam] = useState<Team | null>()
+  const [reviewCount, setReviewCount] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const userId = session?.user.id
 
   const load = useCallback(async () => {
     if (!teamId) return
-    try { setTeam((await getTeam(teamId)) ?? null) } catch (e) { setError(teamErrorMessage(e)) }
-  }, [teamId])
+    try {
+      const [t, pending] = await Promise.all([getTeam(teamId), listTeamSubmissions(teamId, "pending")])
+      setTeam(t ?? null)
+      setReviewCount(pending.filter(s => s.submitted_by !== userId).length)
+    } catch (e) { setError(teamErrorMessage(e)) }
+  }, [teamId, userId])
   useEffect(() => { void load() }, [load])
 
   if (initialized && !session) return <Navigate to={`/sign-in?next=/teams/${teamId}`} replace />
@@ -39,8 +37,19 @@ export function TeamLayout() {
     <Link className="underline" to="/teams">Back to My Teams</Link>
   </div>
 
-  const refresh = async () => { await Promise.all([load(), reload()]) }
-  const ctx: TeamContext = { team, role, userId: session.user.id, email: session.user.email ?? "", refresh }
+  const reviewBadge = can.review(role, team) ? reviewCount : 0
+  const tabs = [
+    { to: "", label: "Overview", end: true },
+    { to: "data", label: "Team Data" },
+    { to: "reviews", label: "Reviews", badge: reviewBadge },
+    { to: "members", label: "Members" },
+    { to: "activity", label: "Activity" },
+    { to: "settings", label: role === "owner" ? "Settings" : "Roles & Settings" },
+  ]
+  const ctx: TeamContext = {
+    team, role, userId: session.user.id, email: session.user.email ?? "", reviewCount,
+    refresh: async () => { await Promise.all([load(), reload()]) },
+  }
 
   return <div className="mx-auto flex max-w-5xl flex-col gap-4">
     <div>
@@ -52,11 +61,12 @@ export function TeamLayout() {
         <RoleBadge role={role} />
       </div>
     </div>
-    <nav className="flex gap-1 rounded-lg bg-muted p-1 text-sm" aria-label="Team sections">
-      {TABS.map(t => <NavLink key={t.label} to={t.to} end={t.end}
+    <nav className="flex flex-wrap gap-1 rounded-lg bg-muted p-1 text-sm" aria-label="Team sections">
+      {tabs.map(t => <NavLink key={t.label} to={t.to} end={t.end}
         className={({ isActive }) => cn("rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
           isActive && "bg-background text-foreground shadow-sm")}>
         {t.label}
+        {!!t.badge && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-white" aria-label={`${t.badge} waiting`}>{t.badge}</span>}
       </NavLink>)}
     </nav>
     <Outlet context={ctx} />

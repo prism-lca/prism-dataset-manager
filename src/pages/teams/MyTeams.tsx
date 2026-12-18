@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Link, Navigate, useNavigate } from "react-router-dom"
-import { Plus, Users } from "lucide-react"
+import { Link2, Plus, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ErrorText, RoleBadge } from "@/components/teams/team-ui"
 import {
-  createTeam, listMemberCounts, listMyInvitations, respondToInvitation, teamErrorMessage, formatWhen,
+  createTeam, inviteCodeFrom, listMemberCounts, listMyInvitations, respondToInvitation, teamErrorMessage, formatWhen,
   type Team, type TeamInvitation,
 } from "@/lib/teams"
 import { supabase } from "@/lib/supabase"
@@ -25,6 +25,7 @@ export function MyTeams() {
   const [invites, setInvites] = useState<Invite[]>([])
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const email = session?.user.email
 
@@ -53,7 +54,10 @@ export function MyTeams() {
           <CardTitle className="text-xl">My Teams</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">Teams you belong to and your role in each.</p>
         </div>
-        <Button onClick={() => setCreating(true)}><Plus /> Create team</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setJoining(true)}><Link2 /> Join with link</Button>
+          <Button onClick={() => setCreating(true)}><Plus /> Create team</Button>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ErrorText error={error} />
@@ -76,7 +80,7 @@ export function MyTeams() {
         {!loaded ? <p className="text-sm text-muted-foreground">Loading…</p>
           : teams.length === 0 ? <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
             <Users className="size-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">You're not in a team yet. Create one, or ask a team Owner or Admin to invite you by email.</p>
+            <p className="text-sm text-muted-foreground">You're not in a team yet. Create one, join with an invite link, or ask a team Owner or Admin to invite your email.</p>
           </div>
           : <div className="grid gap-3 sm:grid-cols-2">
             {teams.map(t => <Link key={t.id} to={`/teams/${t.id}`}
@@ -95,6 +99,7 @@ export function MyTeams() {
       </CardContent>
     </Card>
     <CreateTeamDialog open={creating} onOpenChange={setCreating} onCreated={reload} />
+    <JoinLinkDialog open={joining} onOpenChange={setJoining} />
   </div>
 }
 
@@ -114,7 +119,7 @@ function CreateTeamDialog({ open, onOpenChange, onCreated }: {
       const team = await createTeam(name, description)
       await onCreated()
       onOpenChange(false); setName(""); setDescription("")
-      navigate(`/teams/${team.id}`)
+      navigate(`/teams/${team.id}/members`)
     } catch (err) { setError(teamErrorMessage(err)) } finally { setBusy(false) }
   }
 
@@ -123,7 +128,7 @@ function CreateTeamDialog({ open, onOpenChange, onCreated }: {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <DialogHeader>
           <DialogTitle>Create team</DialogTitle>
-          <DialogDescription>You'll be the team's Owner.</DialogDescription>
+          <DialogDescription>You'll be the team's Owner. Next you can invite your teammates.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <Label htmlFor="team-name">Team name</Label>
@@ -137,6 +142,30 @@ function CreateTeamDialog({ open, onOpenChange, onCreated }: {
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create team"}</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+}
+
+function JoinLinkDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const navigate = useNavigate()
+  const [value, setValue] = useState("")
+  useEffect(() => { if (open) setValue("") }, [open])
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent>
+      <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); const code = inviteCodeFrom(value); if (code) { onOpenChange(false); navigate(`/join/${code}`) } }}>
+        <DialogHeader>
+          <DialogTitle>Join with an invite link</DialogTitle>
+          <DialogDescription>Paste the link or code a teammate shared with you. You'll see the team before joining.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="join-link">Invite link or code</Label>
+          <Input id="join-link" value={value} onChange={e => setValue(e.target.value)} placeholder="https://…/join/ABC123" autoFocus />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="submit" disabled={!inviteCodeFrom(value)}>Continue</Button>
         </DialogFooter>
       </form>
     </DialogContent>

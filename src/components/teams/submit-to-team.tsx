@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ErrorText } from "@/components/teams/team-ui"
 import { getDataset, getDatasetDependencies, type Dataset } from "@/lib/datasets"
-import { submitDatasetToTeam, teamErrorMessage } from "@/lib/teams"
+import { parseTags, submitDatasetToTeam, teamErrorMessage } from "@/lib/teams"
+import { Input } from "@/components/ui/input"
 import { useSessionStore } from "@/state/session"
 import { useTeamsStore } from "@/state/teams"
 
@@ -29,7 +30,7 @@ export function SubmitToTeam() {
 
   return <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
     {done
-      ? <span>Submitted to <b>{done.teamName}</b> for review. <Link className="underline" to={`/teams/${done.teamId}/data#pending`}>View in Team Data</Link></span>
+      ? <span>Submitted to <b>{done.teamName}</b> for review. <Link className="underline" to={`/teams/${done.teamId}/reviews`}>View in Reviews</Link></span>
       : <span className="text-muted-foreground">This is your dataset. Share it with a team for review.</span>}
     {teams.length > 0
       ? <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Send /> Submit to team</Button>
@@ -46,13 +47,14 @@ function SubmitDialog({ dataset, open, onOpenChange, onDone }: {
   const userId = useSessionStore(s => s.session?.user.id)
   const [teamId, setTeamId] = useState("")
   const [note, setNote] = useState("")
+  const [tags, setTags] = useState("")
   const [linked, setLinked] = useState<Dataset[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setTeamId(t => t || teams[0]?.id || ""); setNote(""); setError(null)
+    setTeamId(t => t || teams[0]?.id || ""); setNote(""); setTags(""); setError(null)
     // Private datasets you own that this one depends on travel with it.
     getDatasetDependencies(dataset.id)
       .then(deps => setLinked(deps.filter(d => d.visibility === "private" && d.created_by === userId)))
@@ -63,7 +65,7 @@ function SubmitDialog({ dataset, open, onOpenChange, onDone }: {
     e.preventDefault()
     setBusy(true); setError(null)
     try {
-      await submitDatasetToTeam(teamId, dataset.id, note)
+      await submitDatasetToTeam(teamId, dataset.id, note, parseTags(tags))
       onDone({ teamId, teamName: teams.find(t => t.id === teamId)?.name ?? "the team" })
       onOpenChange(false)
     } catch (err) { setError(teamErrorMessage(err)) } finally { setBusy(false) }
@@ -75,7 +77,7 @@ function SubmitDialog({ dataset, open, onOpenChange, onDone }: {
         <DialogHeader>
           <DialogTitle>Submit to team</DialogTitle>
           <DialogDescription>
-            An Owner or Admin reviews <b>{dataset.name}</b> before it appears in Team Data. Your own copy stays private and editable.
+            Teammates review <b>{dataset.name}</b> before it appears in Team Data, and are notified now. Your own copy stays private and editable.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
@@ -91,6 +93,11 @@ function SubmitDialog({ dataset, open, onOpenChange, onDone }: {
           </ul>
           <p className="text-xs text-muted-foreground">Your private flows, units and other linked records are included so the team copy stays complete. Public records are linked, not copied.</p>
         </div>}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="submit-tags">Tags (optional)</Label>
+          <Input id="submit-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g. T-shirt, Jacket" />
+          <p className="text-xs text-muted-foreground">Helps the team filter data by product or project. Separate with commas.</p>
+        </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="submit-note">Note for reviewers (optional)</Label>
           <Textarea id="submit-note" rows={3} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} placeholder="What changed, sources used, anything to check…" />

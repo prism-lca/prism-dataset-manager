@@ -6,7 +6,9 @@ export interface TeamContext {
   role: TeamRole
   userId: string
   email: string
-  /** Re-read the team row and the viewer's teams/roles. */
+  /** Submissions waiting that the viewer could review. */
+  reviewCount: number
+  /** Re-read the team row, the viewer's teams/roles and the tab badges. */
   refresh: () => Promise<void>
 }
 export const useTeam = () => useOutletContext<TeamContext>()

@@ -47,3 +47,27 @@ export function ActivityFeed({ items, empty = "No activity yet." }: { items: Tea
 export function ErrorText({ error }: { error: string | null }) {
   return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null
 }
+
+export function Tags({ tags }: { tags: string[] | null | undefined }) {
+  if (!tags?.length) return null
+  return <span className="inline-flex flex-wrap gap-1">{tags.map(t =>
+    <span key={t} className="rounded-md bg-slate-100 px-1.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">{t}</span>)}</span>
+}
+
+export function ClaimBadge({ who }: { who: string }) {
+  return <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 text-[11px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">✏️ {who} editing</span>
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</div>
+}
+
+export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return <div className="mb-2 flex items-center justify-between gap-2">
+    <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{children}</h3>{action}
+  </div>
+}
+
+export function Notice({ text }: { text: string | null }) {
+  return text ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{text}</p> : null
+}

@@ -33,16 +33,43 @@ its own migration and pages.
       removed) is recorded automatically with who and when, and only team
       members can read it.
 
+### Collaboration extras (added after the Dec 18 review)
+- [ ] **Notifications**: a bell in the header lists invitations, new submissions
+      to review, approvals/rejections, role changes, removals and released claims.
+- [ ] **Invite link**: Owners/Admins create a link (role + 1/7/30-day expiry),
+      copy it, replace it or turn it off. `/join/<code>` previews the team first.
+- [ ] **Review rules**: the Owner sets how many approvals are needed (1–3) and
+      whether Members may review. Nobody reviews their own submission.
+- [ ] **Leave/remove safeguards**: confirmation dialogs list open work; pending
+      submissions are withdrawn and claims released automatically. Deleting a
+      team requires typing its name and notifies members.
+- [ ] **Copy to My Data**: copies a team dataset and the team datasets it links
+      to into your own private datasets (links remapped, public links kept).
+- [ ] **Claim for editing**: shows "X is editing"; Owners/Admins can force-release
+      a stale claim (the claimer is notified).
+- [ ] **Tags**: added when submitting or edited later (contributor or
+      Owner/Admin); Team Data filters by tag.
+- [ ] **Export team data**: one JSON file (all or current view); logged.
+- [ ] **Contributor summary**: Shared / Reviewed / Rejected / Last active per member.
+- [ ] **Activity export**: CSV of the current filters; filter by person.
+- [ ] **Per-dataset history**: History tab in each team dataset.
+
+### Team page layout
+Overview · Team Data · Reviews (badge) · Members · Activity · Settings
+(Owner) / Roles & Settings (others). Settings order: profile → review rules →
+invite link → roles & permissions → danger zone (or Leave team).
+
 ## Roles
 | Action | Owner | Admin | Member |
 | --- | --- | --- | --- |
 | View team, members, data, activity | ✅ | ✅ | ✅ |
 | Submit a dataset for review | ✅ | ✅ | ✅ |
-| Invite / cancel invitations | ✅ | ✅ | — |
-| Approve / reject submissions | ✅ | ✅ | — |
+| Copy / export team data, claim datasets | ✅ | ✅ | ✅ |
+| Invite / cancel invitations, manage invite link | ✅ | ✅ | — |
+| Approve / reject submissions | ✅ | ✅ | only if the Owner allows |
 | Remove members (not Owner or other Admins) | ✅ | ✅ | — |
 | Remove shared datasets from the team | ✅ | ✅ | — |
-| Edit team name and description | ✅ | — | — |
+| Edit team name, description and review rules | ✅ | — | — |
 | Change roles | ✅ | — | — |
 | Delete team | ✅ | — | — |
 
@@ -80,6 +107,8 @@ psql -X -v ON_ERROR_STOP=1 -d TEST_DB \
   -f supabase/migrations/202610100001_dataset_references.sql \
   -f supabase/migrations/202612180002_team_features.sql \
   -f supabase/tests/team_features.sql
+# and, on a fresh database, the same files ending with
+  -f supabase/tests/team_features_collab.sql
 ```
 
 By hand (needs the migration applied to a Supabase project and two accounts):
@@ -92,3 +121,12 @@ By hand (needs the migration applied to a Supabase project and two accounts):
 7. As A, Members → change B to Admin, then back; remove B. Each step appears
    in Activity with who and when.
 8. As A, edit the team description from Overview; counts and recent activity update.
+9. As A, Settings → set 2 approvals, create an invite link, copy it. As a third
+   account open the link, see the team preview, join. A gets a notification.
+10. As B, submit a dataset with a tag. A and another Admin each approve; it
+    shows "1 of 2" until the second approval. B's bell shows both.
+11. In Team Data: claim a dataset (others see "… is editing"), edit its tags,
+    open History, Export, and Copy to My Data (opens your new copy).
+12. Activity → filter by person → Export CSV. Members shows contribution counts.
+13. Leave the team as B with a pending submission: the dialog warns and the
+    submission is withdrawn.
