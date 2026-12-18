@@ -13,6 +13,9 @@ import { SignIn } from "@/pages/SignIn"
 import { DatasetForm } from "@/pages/DatasetForm"
 import { ImportOpenLca } from "@/pages/ImportOpenLca"
 import { ExportOpenLca } from "@/pages/ExportOpenLca"
+import { Teams } from "@/pages/Teams"
+import { Submissions } from "@/pages/Submissions"
+import { SubmissionDetail } from "@/pages/SubmissionDetail"
 
 function App() {
   return (
@@ -35,6 +38,9 @@ function App() {
                 <Route path="/open-data/:type/:id" element={<DatasetDetail />} />
                 <Route path="/import" element={<ImportOpenLca />} />
                 <Route path="/export" element={<ExportOpenLca />} />
+                <Route path="/team/teams" element={<Teams />} />
+                <Route path="/team/submissions" element={<Submissions />} />
+                <Route path="/team/submissions/:id" element={<SubmissionDetail />} />
                 <Route path="/sign-in" element={<SignIn />} />
               </Routes>
             </main>

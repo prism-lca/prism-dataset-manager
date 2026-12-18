@@ -15,6 +15,10 @@ directory separator. The year is recorded in the document.
 | [Lossless import UI](plans/plan_09-16_lossless-import-ui.md) | Original preservation, safe editing, and remaining mapping work |
 | [Database implementation stages](plans/plan_10-10_database-implementation-stages.md) | Completed database relationship rollout |
 
+## Features
+
+- [Team submissions (test)](features/team-submissions.md)
+
 ## Database
 
 - [Current structure and rationale](database/database-structure.md)
@@ -30,6 +34,7 @@ directory separator. The year is recorded in the document.
 | Folder | Contents |
 | --- | --- |
 | `docs/plans/` | Project and feature plans |
+| `docs/features/` | Feature write-ups |
 | `docs/database/` | Database structure and design explanations |
 | `docs/history/` | Implementation and release history |
 | `docs/guides/` | Development setup guides |

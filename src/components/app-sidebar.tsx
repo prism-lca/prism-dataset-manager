@@ -6,10 +6,12 @@ import {
   Database,
   Download,
   FileStack,
+  GitPullRequest,
   LogOut,
   Ruler,
   Upload,
   User,
+  Users,
   Workflow,
 } from "lucide-react"
 import {
@@ -79,6 +81,39 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 )
               })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Team (test)</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="My teams"
+                  isActive={location.pathname === "/team/teams"}
+                  className={ACTIVE_CLASS}
+                >
+                  <Link to="/team/teams">
+                    <Users className="size-4" />
+                    <span>My teams</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Submissions"
+                  isActive={location.pathname.startsWith("/team/submissions")}
+                  className={ACTIVE_CLASS}
+                >
+                  <Link to="/team/submissions">
+                    <GitPullRequest className="size-4" />
+                    <span>Submissions</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -154,6 +154,14 @@ Run both commands as the local PostgreSQL administrator. The Python check
 opens separate local connections to test COMMIT rollback and concurrent import
 retries, then removes its fixtures. Use only a disposable local database.
 
+### Team submissions (test feature)
+
+Apply `supabase/migrations/202612180001_team_submissions.sql` after the earlier
+migrations. To check it on a disposable local database, run
+`supabase/tests/team_submissions.sql` after the commands above, the
+`storage_bootstrap.sql` file and the lossless-import migration. See
+[docs/features/team-submissions.md](docs/features/team-submissions.md).
+
 See [1010stage.md](docs/plans/plan_10-10_database-implementation-stages.md) for rollout status and the implementation stages.
 
 ### Deploying to GitHub Pages
