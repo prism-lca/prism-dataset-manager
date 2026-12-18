@@ -13,6 +13,13 @@ import { SignIn } from "@/pages/SignIn"
 import { DatasetForm } from "@/pages/DatasetForm"
 import { ImportOpenLca } from "@/pages/ImportOpenLca"
 import { ExportOpenLca } from "@/pages/ExportOpenLca"
+import { MyTeams } from "@/pages/teams/MyTeams"
+import { TeamLayout } from "@/pages/teams/TeamLayout"
+import { TeamOverview } from "@/pages/teams/TeamOverview"
+import { TeamMembers } from "@/pages/teams/TeamMembers"
+import { TeamData } from "@/pages/teams/TeamData"
+import { TeamActivityPage } from "@/pages/teams/TeamActivityPage"
+import "@/state/teams"
 
 function App() {
   return (
@@ -35,6 +42,13 @@ function App() {
                 <Route path="/open-data/:type/:id" element={<DatasetDetail />} />
                 <Route path="/import" element={<ImportOpenLca />} />
                 <Route path="/export" element={<ExportOpenLca />} />
+                <Route path="/teams" element={<MyTeams />} />
+                <Route path="/teams/:teamId" element={<TeamLayout />}>
+                  <Route index element={<TeamOverview />} />
+                  <Route path="members" element={<TeamMembers />} />
+                  <Route path="data" element={<TeamData />} />
+                  <Route path="activity" element={<TeamActivityPage />} />
+                </Route>
                 <Route path="/sign-in" element={<SignIn />} />
               </Routes>
             </main>

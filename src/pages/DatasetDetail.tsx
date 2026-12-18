@@ -8,6 +8,7 @@ import { FlowPropertyDetail } from "@/pages/FlowPropertyDetail"
 import { UnitGroupDetail } from "@/pages/UnitGroupDetail"
 import { SourceDetail } from "@/pages/SourceDetail"
 import { ContactDetail } from "@/pages/ContactDetail"
+import { SubmitToTeam } from "@/components/teams/submit-to-team"
 
 export function DatasetDetail() {
   const { type } = useParams<{ type: string }>()
@@ -16,18 +17,18 @@ export function DatasetDetail() {
   if (!typeInfo) return null
   switch (typeInfo.type) {
     case "model":
-      return <><ModelDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><ModelDetail /><DatasetSourceData /></>
     case "process":
-      return <><ProcessDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><ProcessDetail /><DatasetSourceData /></>
     case "flow":
-      return <><FlowDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><FlowDetail /><DatasetSourceData /></>
     case "flow_property":
-      return <><FlowPropertyDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><FlowPropertyDetail /><DatasetSourceData /></>
     case "unit_group":
-      return <><UnitGroupDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><UnitGroupDetail /><DatasetSourceData /></>
     case "source":
-      return <><SourceDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><SourceDetail /><DatasetSourceData /></>
     case "contact":
-      return <><ContactDetail /><DatasetSourceData /></>
+      return <><SubmitToTeam /><ContactDetail /><DatasetSourceData /></>
   }
 }

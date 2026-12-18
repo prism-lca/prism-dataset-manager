@@ -10,6 +10,7 @@ import {
   Ruler,
   Upload,
   User,
+  Users,
   Workflow,
 } from "lucide-react"
 import {
@@ -27,6 +28,7 @@ import {
 import { DATASET_TYPES, type DatasetType } from "@/lib/datasets"
 import { supabase } from "@/lib/supabase"
 import { useSessionStore } from "@/state/session"
+import { useTeamsStore } from "@/state/teams"
 
 const ICONS: Record<DatasetType, React.ComponentType<{ className?: string }>> = {
   model: Workflow,
@@ -45,6 +47,8 @@ export function AppSidebar() {
   const location = useLocation()
   const activeType = location.pathname.match(/^\/open-data\/([^/]+)/)?.[1]
   const session = useSessionStore((s) => s.session)
+  const { teams, invitationCount } = useTeamsStore()
+  const teamMatch = location.pathname.match(/^\/teams\/([^/]+)/)?.[1]
 
   return (
     <Sidebar collapsible="icon">
@@ -112,6 +116,45 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Teams</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="My Teams"
+                  isActive={location.pathname === "/teams"}
+                  className={ACTIVE_CLASS}
+                >
+                  <Link to="/teams">
+                    <Users className="size-4" />
+                    <span>My Teams</span>
+                    {invitationCount > 0 && (
+                      <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">
+                        {invitationCount}
+                      </span>
+                    )}
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {teams.map((t) => (
+                <SidebarMenuItem key={t.id} className="group-data-[collapsible=icon]:hidden">
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={t.name}
+                    isActive={teamMatch === t.id}
+                    className={`${ACTIVE_CLASS} pl-8`}
+                  >
+                    <Link to={`/teams/${t.id}`}>
+                      <span className="truncate">{t.name}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
