@@ -75,7 +75,7 @@ export function TeamMembers() {
       </div>}
       <Table>
         <TableHeader><TableRow>
-          <TableHead>Name &amp; email</TableHead><TableHead>Role</TableHead>
+          <TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead>
           <TableHead className="text-center" title="Datasets in Team Data they contributed">Shared</TableHead>
           <TableHead className="text-center" title="Submissions they approved or rejected">Reviewed</TableHead>
           <TableHead className="text-center" title="Their submissions that were rejected">Rejected</TableHead>
@@ -87,9 +87,9 @@ export function TeamMembers() {
             return <TableRow key={m.user_id}>
               <TableCell>
                 <div className="font-medium">{fullName(profiles[m.user_id]) || <span className="font-normal text-muted-foreground italic">No name yet</span>}{me && <span className="font-normal text-muted-foreground"> (you)</span>}</div>
-                <div className="text-xs text-muted-foreground">{m.email ?? "—"}</div>
                 <div className="text-xs text-muted-foreground">Joined {formatWhen(m.joined_at)}</div>
               </TableCell>
+              <TableCell className="text-muted-foreground">{m.email ?? "—"}</TableCell>
               <TableCell>
                 {can.changeRoles(role) && m.role !== "owner"
                   ? <select aria-label={`Role for ${label(m)}`} className={selectClass} value={m.role}
@@ -123,7 +123,8 @@ export function TeamMembers() {
             </TableRow>
           })}
           {invites.map(i => <TableRow key={i.id}>
-            <TableCell className="text-muted-foreground">{i.email}<div className="text-xs">Sent {formatWhen(i.created_at)}</div></TableCell>
+            <TableCell className="text-muted-foreground italic">Not joined yet<div className="text-xs not-italic">Sent {formatWhen(i.created_at)}</div></TableCell>
+            <TableCell className="text-muted-foreground">{i.email}</TableCell>
             <TableCell><span className="flex items-center gap-1.5"><RoleBadge role="invited" /><span className="text-xs text-muted-foreground">as {ROLE_LABELS[i.role]}</span></span></TableCell>
             <TableCell colSpan={4} className="text-xs text-muted-foreground">Waiting for them to accept</TableCell>
             <TableCell className="text-right">

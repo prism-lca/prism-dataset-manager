@@ -498,9 +498,9 @@ tabPages.members = (t, r) => {
     <div class="between"><div><h2>Members</h2><p class="sm muted" style="margin:4px 0 0">${t.members.length} members${t.invites.length ? ` · ${t.invites.length} invited` : ""}</p></div>
       ${can.invite(r) ? `<div class="row"><button class="btn" onclick="S.tab='settings';render();setTimeout(()=>$('linkcard')?.scrollIntoView({behavior:'smooth'}),50)">🔗 Invite link</button><button class="btn primary" onclick="inviteModal()">＋ Invite by email</button></div>` : `<span class="xs muted">Only Owners and Admins can invite people.</span>`}</div>
     ${!fullName(S.me) ? `<div class="warn" style="margin-top:12px;background:#f0f9ff;border-color:#bae6fd;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Add your name so teammates know who you are.</span><button class="btn xs" style="padding:4px 10px" onclick="profileModal()">Add your name</button></div>` : ""}
-    <table style="margin-top:12px"><thead><tr><th>Name &amp; email</th><th>Role</th><th class="center" title="Datasets in Team Data they contributed">Shared</th><th class="center" title="Submissions they approved or rejected">Reviewed</th><th class="center" title="Their submissions that were rejected">Rejected</th><th>Last active</th><th class="right">Actions</th></tr></thead><tbody>
+    <table style="margin-top:12px"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="center" title="Datasets in Team Data they contributed">Shared</th><th class="center" title="Submissions they approved or rejected">Reviewed</th><th class="center" title="Their submissions that were rejected">Rejected</th><th>Last active</th><th class="right">Actions</th></tr></thead><tbody>
     ${rows.map(m => { const me = m.id === S.me, x = stats(t, m.id); return `<tr><td><b style="font-weight:500">${esc(fullName(m.id)) || `<i class="muted" style="font-weight:400">No name yet</i>`}</b>${me ? ` <span class="muted">(you)</span>` : ""}
-      <div class="xs muted">${USERS[m.id]}</div><div class="xs muted">Joined ${when(m.joined)}</div></td>
+      <div class="xs muted">Joined ${when(m.joined)}</div></td><td class="muted">${USERS[m.id]}</td>
       <td>${can.changeRoles(r) && m.role !== "owner" ? `<select class="s" aria-label="Role for ${USERS[m.id]}" onchange="setRole('${m.id}',this.value)">${["admin","member"].map(y => `<option value="${y}" ${y === m.role ? "selected" : ""}>${LABEL[y]}</option>`).join("")}</select>` : badge(m.role)}</td>
       <td class="center num">${x.contributed}</td><td class="center num">${x.reviewed}</td><td class="center num ${x.rejected ? "err" : "muted"}">${x.rejected}</td>
       <td class="muted">${x.last ? when(x.last) : "—"}</td>
@@ -510,7 +510,7 @@ tabPages.members = (t, r) => {
         ${!me && can.removeMember(r, m.role) ? `<button class="btn ghost xs red" onclick="removeMember('${m.id}')">Remove</button>` : ""}
         ${me && m.role !== "owner" ? `<button class="btn ghost xs red" onclick="leaveTeam()">Leave</button>` : ""}
       </div></td></tr>`; }).join("")}
-    ${t.invites.map(i => `<tr><td class="muted">${i.email}<div class="xs">Sent ${when(i.sent)}</div></td><td><span class="row" style="gap:6px">${badge("invited")}<span class="xs muted">as ${LABEL[i.role]}</span></span></td>
+    ${t.invites.map(i => `<tr><td class="muted"><i>Not joined yet</i><div class="xs">Sent ${when(i.sent)}</div></td><td class="muted">${i.email}</td><td><span class="row" style="gap:6px">${badge("invited")}<span class="xs muted">as ${LABEL[i.role]}</span></span></td>
       <td colspan="4" class="xs muted">Waiting for them to accept</td>
       <td class="right">${can.invite(r) ? `<div class="row" style="justify-content:flex-end;gap:2px"><button class="btn ghost xs" onclick="resend('${i.id}')">Resend</button><button class="btn ghost xs red" onclick="cancelInvite('${i.id}')">Cancel</button></div>` : ""}</td></tr>`).join("")}
     </tbody></table>
