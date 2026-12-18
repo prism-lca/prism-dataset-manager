@@ -231,7 +231,8 @@ begin
   if tg_op = 'INSERT' then
     if new.role <> 'owner' then
       perform prism_private.log_team_activity(new.team_id, 'member.joined',
-        format('%s joined the team as %s', coalesce(new.email, 'a member'), new.role),
+        case when new.user_id = auth.uid() then format('joined the team as %s', new.role)
+          else format('added %s to the team as %s', coalesce(new.email, 'a member'), new.role) end,
         jsonb_build_object('user_id', new.user_id, 'role', new.role));
     end if;
   elsif tg_op = 'UPDATE' then
@@ -243,7 +244,7 @@ begin
   else
     who := coalesce(old.email, 'a member');
     if old.user_id = auth.uid() then
-      perform prism_private.log_team_activity(old.team_id, 'member.left', format('%s left the team', who),
+      perform prism_private.log_team_activity(old.team_id, 'member.left', 'left the team',
         jsonb_build_object('user_id', old.user_id));
     else
       perform prism_private.log_team_activity(old.team_id, 'member.removed', format('removed %s from the team', who),
@@ -265,8 +266,8 @@ begin
   elsif new.status is distinct from old.status then
     perform prism_private.log_team_activity(new.team_id, 'invitation.' || new.status,
       case new.status
-        when 'accepted' then format('%s accepted the invitation', new.email)
-        when 'declined' then format('%s declined the invitation', new.email)
+        when 'accepted' then format('accepted the invitation (as %s)', new.role)
+        when 'declined' then 'declined the invitation'
         else format('cancelled the invitation for %s', new.email) end,
       jsonb_build_object('email', new.email));
   end if;
