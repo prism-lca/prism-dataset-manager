@@ -1,6 +1,8 @@
 # Plan: Team Features (Kezia's part)
 Branch: kezia-team-features · Owner: Kezia
 
+Clickable mock: [kezia-team-features-mock.html](kezia-team-features-mock.html) (download and open in a browser, or see https://prism-lca.github.io/prism-mock/team-features.html).
+
 ## Goal
 Give PRISM users a way to work on LCA datasets together as a team. This
 covers the features from the Dec 4 meeting table that list Kezia as the idea
