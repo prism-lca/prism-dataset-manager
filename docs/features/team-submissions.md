@@ -1,4 +1,4 @@
-put# Team submissions (test feature)
+# Team submissions (test feature)
 
 **Branch:** `Chau-team-submission-feature` · **Date:** 2026-12-18
 
@@ -16,68 +16,106 @@ of ideas they can use later with real version control:
 | Merge conflict | Two submissions change the same team dataset | Later |
 
 The pages are marked "Team (test)" in the sidebar while the feature is being built.
-
-The *My teams* and *Submissions* pages open with a short guide that explains these
-ideas and the five steps below. **Got it** hides it on that browser, and *How team
-sharing works* brings it back.
-
-## How it works
-
-1. **Create or join a team** (sidebar → *My teams*). The person who creates a team
-   receives an 8-character join code to share. Teammates enter the code to join.
-2. **Submit a dataset.** Open any dataset in your My Data. A *Share with your
-   team* panel appears under it. Choose a team, describe what the dataset adds or
-   changes, and submit.
-3. **Follow it** (sidebar → *Submissions*). The list can be filtered by team, by
-   who submitted (me or everyone), and by status. Statuses use plain words:
-   *Waiting for review*, *Merged*, *Not accepted*, *Withdrawn*.
-4. **Withdraw** your own submission while it is still waiting. To send an updated
-   version, withdraw it and submit again, which takes a new snapshot.
-
-A submission is a **snapshot**, like a commit. Editing or deleting your My Data
+A submission is a **snapshot**, like a commit: editing or deleting your My Data
 dataset afterward does not change what the team sees.
 
-## Screenshots
+The *My teams* and *Submissions* pages open with a short guide that explains these
+ideas and the steps in the tutorial below. **Got it** hides it on that browser, and *How team
+sharing works* brings it back.
 
-These come from the real pages, run in a local preview with sample data that
-doesn't connect to the database. The *Merged* and *Not accepted* rows show
-how finished submissions will look once review is built.
+## Tutorial
 
-**1. First visit: the guide** (My teams)
+A step-by-step walkthrough for someone using the feature for the first time.
+The screenshots come from the real pages, run in a local preview with sample
+data that doesn't connect to the database. The *Merged* and *Not accepted* rows
+show how finished submissions will look once review is built.
+
+**Before you start:** sign in (bottom of the sidebar) and have at least one
+dataset in your My Data, for example one you added or imported.
+
+### Step 1: Read the guide
+
+Open **My teams** in the sidebar, under *Team (test)*. The first time, a short
+guide explains the ideas above. Click **Got it** to hide it. You can bring it
+back at any time with **How team sharing works**.
 
 ![My teams page with the guide open](images/team-submissions/1-teams-guide.png)
 
-**2. After creating a team:** the join code to share, and the members
+### Step 2: Create or join a team
+
+- **Create a team:** type a name and click **Create team**. You get an
+  8-character **join code**. Copy it and send it to your teammates.
+- **Join a team:** type the code a teammate gave you and click **Join team**.
+
+Your team then shows up with its join code and members.
 
 ![My teams page with one team](images/team-submissions/2-teams-created.png)
 
-**3. A dataset in My Data**, with the *Share with your team* panel
+### Step 3: Open a dataset in My Data
+
+Go to the dataset you want to share. Under its details there is a **Share with
+your team** panel. You only see it on your own My Data datasets, not on Open Data.
 
 ![Flow detail page with the submit panel](images/team-submissions/3-dataset-submit-panel.png)
 
-**4. Submitting:** choose the team and say what changed
+### Step 4: Submit it
+
+Click **Submit to team**, pick the team, and write one sentence on what the dataset
+adds or changes, like a commit message. Then click **Submit**.
 
 ![Submit dialog](images/team-submissions/4-submit-dialog.png)
 
-**5. Submitted**
+A confirmation appears with a link to your submission.
 
 ![Confirmation under the dataset](images/team-submissions/5-submitted.png)
 
-**6. Submissions list** (everyone in the team)
+> **Good to know:** the team gets a *snapshot*. You can keep editing your own
+> copy in My Data, and the team still sees the version you submitted.
+
+### Step 5: Follow your submission
+
+Open **Submissions** in the sidebar. Filter by team, by who submitted (*Me* or
+*Everyone*) and by status.
 
 ![Submissions table with all statuses](images/team-submissions/6-submissions-everyone.png)
 
-**7. One submission**, waiting for review
+| Status | Meaning |
+| --- | --- |
+| Waiting for review | A teammate still needs to review it |
+| Merged | Accepted and added to the team's data |
+| Not accepted | A reviewer decided not to add it |
+| Withdrawn | The person who submitted it took it back |
+
+Click a dataset name to see the submission: your message, its status and the
+submitted data.
 
 ![Submission detail page](images/team-submissions/7-submission-detail.png)
 
-**8. Withdrawing**
+### Step 6: Made more changes? Withdraw and submit again
+
+A dataset can have only one submission waiting per team. To send a newer
+version, open your submission, click **Withdraw submission** and confirm.
 
 ![Withdraw confirmation](images/team-submissions/8-withdraw-confirm.png)
 
-**9. Withdrawn**
+It is marked **Withdrawn**. Go back to your dataset (step 3) and submit it again.
 
 ![Withdrawn submission](images/team-submissions/9-withdrawn.png)
+
+### Common questions
+
+**Can my teammates see my My Data?**
+No. They see only what you submit.
+
+**What if I delete my dataset after submitting?**
+The submission stays. The team still has the snapshot.
+
+**Why can't I submit an Open Data dataset?**
+Submissions come from your own work in My Data. Copying Open Data into My Data
+is a separate feature that's still being built.
+
+**Who can withdraw a submission?**
+Only the person who submitted it, and only while it is waiting for review.
 
 ## Rules (enforced by the database)
 

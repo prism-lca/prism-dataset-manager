@@ -17,7 +17,7 @@ directory separator. The year is recorded in the document.
 
 ## Features
 
-- [Team submissions (test)](features/team-submissions.md)
+- [Team submissions (test), with tutorial](features/team-submissions.md)
 
 ## Database
 
@@ -28,7 +28,6 @@ directory separator. The year is recorded in the document.
 
 - [Work log](history/worklog.md)
 - [VS Code dev container installation](guides/vscode-dev-container-installation.md)
-- [Tutorial: sharing your data with a team](guides/team-submissions-tutorial.md)
 
 ## Repository Layout
 
