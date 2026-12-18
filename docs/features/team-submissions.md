@@ -1,6 +1,7 @@
 # Team submissions (test feature)
 
 **Branch:** `Chau-team-submission-feature` · **Date:** 2026-12-18
+
 **Related plan:** [Compare, copy, import and export](../plans/plan_12-18_compare-import-export.md) (Open Data → My Data, choosing what to import, exporting a selection)
 
 This is the base of the team submission feature. Team collaboration in PRISM
